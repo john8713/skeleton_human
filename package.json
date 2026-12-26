@@ -1,0 +1,9 @@
+{
+  "name": "skeleton-vs-human",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npx --yes wrangler dev",
+    "deploy": "npx --yes wrangler deploy"
+  }
+}

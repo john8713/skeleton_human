@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c080d">
+<title>스켈레톤 VS 휴먼</title>
+<link rel="icon" href="assets/icons/pop.png">
+<link rel="preload" href="assets/fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/game.css?v=5e863067">
+</head>
+<body>
+<div id="undead-game-v3">
+<div id="stage">
+
+  <section id="mainScreen" class="screen" aria-label="스켈레톤 VS 휴먼 메인 화면">
+    <img class="fill" src="assets/screens/menu.png" alt="">
+    <canvas id="menuFx" width="800" height="450" aria-hidden="true"></canvas>
+    <img id="titleLogo" src="assets/ui/title-logo.png" alt="스켈레톤 VS 휴먼">
+    <button id="gameStart" class="img" type="button" aria-label="게임 시작"><img src="assets/ui/btn-start.png" alt=""></button>
+    <button id="continueBtn" class="img" type="button" aria-label="이어하기" disabled><img src="assets/ui/btn-continue.png" alt=""></button>
+    <button id="settingsBtn" class="img" type="button" aria-label="설정"><img src="assets/ui/btn-settings.png" alt=""></button>
+    <button id="exitBtn" class="img" type="button" aria-label="게임 종료"><img src="assets/ui/btn-exit.png" alt=""></button>
+  </section>
+
+  <section id="gameScreen" class="screen hidden">
+    <canvas id="battleCanvas" width="800" height="350"></canvas>
+
+    <div id="battleHud">
+      <div class="res" style="left:5px"><img src="assets/icons/gold.png" alt="골드"><b id="goldText">0</b></div>
+      <div class="res" style="left:81px"><img src="assets/icons/wood.png" alt="목재"><b id="woodText">0</b></div>
+      <div class="res" style="left:157px"><img src="assets/icons/coal.png" alt="석탄"><b id="coalText">0</b></div>
+      <div class="res" style="left:233px"><img src="assets/icons/unit-cap.png" alt="인구"><b id="popText">0</b></div>
+      <div id="stagePlate"><b id="stageTitle">1-1</b><span id="stageSub"></span><span id="timerText">0:00</span></div>
+      <div class="gauge ally" role="progressbar" aria-label="언데드 성 체력"><img class="gFrame" src="assets/ui/gauge-castle.png" alt=""><div class="gFill" id="playerGauge"><img src="assets/ui/gauge-fill-ally.png" alt=""></div><img class="gIcon" src="assets/icons/castle.png" alt=""><b id="playerHp">0</b></div>
+      <div class="gauge enemy" id="enemyBox" role="progressbar" aria-label="적 성 체력"><img class="gFrame" src="assets/ui/gauge-castle.png" alt=""><div class="gFill" id="enemyGauge"><img src="assets/ui/gauge-fill-enemy.png" alt=""></div><img class="gIcon" src="assets/icons/castle-enemy.png" alt=""><b id="enemyHp">0</b></div>
+      <div id="bossBanner" class="hidden"><b id="bossName"></b><div class="gauge boss" role="progressbar" aria-label="보스 체력"><img class="gFrame" src="assets/ui/gauge-boss.png" alt=""><div class="gFill" id="bossGauge"><img src="assets/ui/gauge-fill-boss.png" alt=""></div><b id="bossHp"></b></div></div>
+    </div>
+    <button id="fullscreenBtn" class="icon" type="button" aria-label="전체 화면" style="left:693px"><img src="assets/icons/fullscreen.png" alt=""></button>
+    <button id="soundBtn" class="icon" type="button" aria-label="효과음 켜기/끄기" style="left:719px"><img src="assets/icons/sound-on.png" alt=""></button>
+    <button id="mainBtn" class="icon" type="button" aria-label="메인 화면" style="left:745px"><img src="assets/icons/home.png" alt=""></button>
+    <button id="pauseBtn" class="icon" type="button" aria-label="일시정지" style="left:771px"><img src="assets/icons/pause.png" alt=""></button>
+    <div id="cameraControls" class="hidden"><button id="cameraLeft" type="button" aria-label="왼쪽 전장"><img src="assets/icons/left.png" alt=""></button><button id="cameraRight" type="button" aria-label="오른쪽 전장"><img src="assets/icons/right.png" alt=""></button></div>
+    <div id="notice" aria-live="polite"></div>
+
+    <div id="battleDock">
+      <div id="potionTray">
+        <button id="usePotionred" class="potion" type="button" aria-label="레드포션 사용" aria-pressed="false"><img src="assets/items/potion-red.png" alt=""><b id="potionCountred">0</b></button>
+        <button id="usePotionblue" class="potion" type="button" aria-label="블루포션 사용" aria-pressed="false"><img src="assets/items/potion-blue.png" alt=""><b id="potionCountblue">0</b></button>
+        <button id="usePotiongold" class="potion" type="button" aria-label="골드포션 사용" aria-pressed="false"><img src="assets/items/potion-gold.png" alt=""><b id="potionCountgold">0</b></button>
+      </div>
+      <div class="unitShop"></div>
+    </div>
+
+    <div id="pauseActions" class="shade hidden"><div class="panel" style="width:190px;height:170px;background-image:url(assets/ui/panel-pause.png)">
+      <img class="ptitle" src="assets/ui/title-pause.png" alt="일시정지">
+      <button id="resumeButton" class="img" type="button" aria-label="계속하기" style="left:35px;top:54px;width:120px;height:30px"><img src="assets/ui/btn-resume.png" alt=""></button>
+      <button id="pauseMain" class="img" type="button" aria-label="메인 화면" style="left:35px;top:88px;width:120px;height:30px"><img src="assets/ui/btn-tomain.png" alt=""></button>
+      <button id="giveUpButton" class="img" type="button" aria-label="게임 포기" style="left:35px;top:122px;width:120px;height:30px"><img src="assets/ui/btn-giveup.png" alt=""></button>
+    </div></div>
+
+    <div id="resultOverlay" class="screen hidden">
+      <img class="fill winOnly" src="assets/screens/result-win.png" alt=""><img class="fill loseOnly" src="assets/screens/result-lose.png" alt="">
+      <img id="titleWin" class="winOnly" src="assets/ui/title-clear.png" alt="STAGE CLEAR"><img id="titleLose" class="loseOnly" src="assets/ui/title-defeat.png" alt="DEFEAT">
+      <div id="replayBox"><button id="replayPrev" class="arrow" type="button" aria-label="이전 스테이지"><img src="assets/icons/left.png" alt=""></button><div id="replayPlate"><b id="replayLabel">-</b></div><button id="replayNext" class="arrow" type="button" aria-label="다음 스테이지"><img src="assets/icons/right.png" alt=""></button><button id="replayButton" class="img" type="button" aria-label="고른 스테이지 다시 플레이"><img src="assets/ui/btn-replay.png" alt=""></button></div>
+      <button id="openGoldShop" class="img" type="button" aria-label="골드 상점"><img src="assets/ui/btn-goldshop.png" alt=""></button>
+      <div id="resultDesc"></div>
+      <div id="xpResult"></div>
+      <div id="loadoutPanel"><div class="loadHead"><b>다음 전투 편성</b><span id="loadoutStatus" role="status"></span></div><div id="loadoutChoices"></div></div>
+      <button id="resultMain" class="img" type="button" aria-label="메인 화면"><img src="assets/ui/btn-main.png" alt=""></button>
+      <button id="resultNext" class="img" type="button"><img src="assets/ui/btn-next.png" alt=""><span id="resultNextText"></span></button>
+      <button id="resultRetry" class="img" type="button" aria-label="다시하기"><img src="assets/ui/btn-retry.png" alt=""></button>
+    </div>
+
+    <div id="goldShop" class="screen hidden">
+      <img class="fill" src="assets/screens/shop.png" alt=""><div class="dim"></div>
+      <button id="closeGoldShop" class="img" type="button" aria-label="돌아가기"><img src="assets/ui/btn-back.png" alt=""></button>
+      <img id="shopTitle" src="assets/ui/title-shop.png" alt="고블린 골드상점">
+      <div id="shopGoldPlate"><img src="assets/icons/gold.png" alt=""><b id="shopGold">0</b></div>
+      <button id="productred" class="slot" type="button" style="left:12px;top:42px"><img id="shopPotionred" src="assets/items/potion-red.png" alt=""><span><b>레드포션</b><i>공격력 +50%</i></span><em><img src="assets/icons/gold.png" alt="">1</em></button>
+      <button id="productblue" class="slot" type="button" style="left:12px;top:92px"><img id="shopPotionblue" src="assets/items/potion-blue.png" alt=""><span><b>블루포션</b><i>이동속도 +30%</i></span><em><img src="assets/icons/gold.png" alt="">1</em></button>
+      <button id="productgold" class="slot" type="button" style="left:12px;top:142px"><img id="shopPotiongold" src="assets/items/potion-gold.png" alt=""><span><b>골드포션</b><i>10초간 무적</i></span><em><img src="assets/icons/gold.png" alt="">2</em></button>
+      <button id="upgradeCastle" class="upgrade" type="button" style="left:12px;top:194px"><img src="assets/icons/castle.png" alt=""><b id="upgradeCastleText"></b><em><img src="assets/icons/gold.png" alt=""><span id="upgradeCastlePrice"></span></em></button>
+      <button id="upgradePopulation" class="upgrade" type="button" style="left:12px;top:226px"><img src="assets/icons/unit-cap.png" alt=""><b id="upgradePopulationText"></b><em><img src="assets/icons/gold.png" alt=""><span id="upgradePopulationPrice"></span></em></button>
+      <img id="merchantImage" src="assets/ui/merchant.png" alt="고블린 상인"><p id="merchantSpeech"></p>
+      <img id="gachaImage" src="assets/ui/gacha-machine.png" alt="가챠 기계">
+      <button id="gachaProduct" class="slot" type="button" style="left:590px;top:226px"><img src="assets/icons/crown.png" alt=""><span><b>랜덤 가챠</b><i>무엇이 나올까?</i></span><em><img src="assets/icons/gold.png" alt="">3</em></button>
+      <div id="shopDescription"></div><button id="confirmGoldBuy" class="img" type="button"><img src="assets/ui/btn-buy.png" alt=""><span id="confirmGoldText"></span></button>
+      <div id="sellHead"><button id="lootPrev" class="arrow" type="button" aria-label="이전 전리품"><img src="assets/icons/left.png" alt=""></button><div id="sellPlate"><b>전리품 판매</b> <span id="lootPageText">1 / 1</span></div><button id="lootNext" class="arrow" type="button" aria-label="다음 전리품"><img src="assets/icons/right.png" alt=""></button></div>
+      <div id="shopInventory"></div>
+      <div id="gachaRecords"></div>
+    </div>
+
+    <div id="gachaResultModal" class="shade hidden" role="dialog" aria-modal="true"><div class="panel" style="width:360px;height:210px;background-image:url(assets/ui/panel-gacha.png)"><img class="ptitle" src="assets/ui/title-gacha.png" alt="가챠 결과"><p id="gachaResultText" role="status"></p><button id="gachaResultConfirm" class="img" type="button" aria-label="확인" style="left:125px;top:166px;width:110px;height:30px"><img src="assets/ui/btn-confirm.png" alt=""></button></div></div>
+
+    <div id="unlockModal" class="shade hidden" role="dialog" aria-modal="true"><div class="panel" style="width:330px;height:262px;background-image:url(assets/ui/panel-unlock.png)"><img class="ptitle" src="assets/ui/title-unlock.png" alt="새로운 전력"><canvas id="unlockPreview" width="190" height="104"></canvas><h2 id="unlockName"></h2><p id="unlockDescription"></p><p id="unlockSelection"></p><button id="unlockNext" class="img" type="button" aria-label="확인" style="left:110px;top:220px;width:110px;height:30px"><img src="assets/ui/btn-confirm.png" alt=""></button></div></div>
+
+    <div id="sphinxQuiz" class="shade hidden" role="dialog" aria-modal="true" aria-label="스핑크스의 질문"><div class="panel" style="width:580px;height:330px;background-image:url(assets/ui/panel-quiz.png)"><b id="sphinxTimer"></b><h2 id="sphinxQuestion"></h2><div id="sphinxDoors"><img src="assets/ui/sphinx-door-1.png" alt="첫 번째 문"><img src="assets/ui/sphinx-door-2.png" alt="두 번째 문"><img src="assets/ui/sphinx-door-3.png" alt="세 번째 문"><img src="assets/ui/sphinx-door-4.png" alt="네 번째 문"></div>
+      <button id="sphinxAnswer0" class="answer" type="button"></button><button id="sphinxAnswer1" class="answer" type="button"></button><button id="sphinxAnswer2" class="answer" type="button"></button><button id="sphinxAnswer3" class="answer" type="button"></button></div></div>
+
+    <div id="chapterStory" class="screen hidden" role="status"><img id="chapterStoryImage" alt=""><p id="chapterStoryText"></p></div>
+  </section>
+
+  <div id="settingsPanel" class="shade hidden" role="dialog" aria-modal="true"><div class="panel" style="width:300px;height:200px;background-image:url(assets/ui/panel-settings.png)"><img class="ptitle" src="assets/ui/title-settings.png" alt="설정">
+    <label class="check" style="top:58px"><input id="soundSetting" type="checkbox" checked><i></i>효과음</label><label class="check" style="top:86px"><input id="musicSetting" type="checkbox" checked><i></i>메인 음악</label>
+    <p id="mainNotice">진행 상황은 자동으로 저장됩니다.</p>
+    <button id="settingsClose" class="img" type="button" aria-label="닫기" style="left:105px;top:156px;width:90px;height:28px"><img src="assets/ui/btn-close.png" alt=""></button></div></div>
+
+  <div id="newGameModal" class="shade hidden" role="dialog" aria-modal="true"><div class="panel" style="width:350px;height:170px;background-image:url(assets/ui/panel-confirm.png)"><img class="ptitle" src="assets/ui/title-newgame.png" alt="새 게임"><p id="newGameText">지금까지의 진행이 모두 지워집니다.<br>스테이지·유닛 해금·레벨·골드·아이템이<br>초기화되고 1-1부터 다시 시작합니다.</p>
+    <button id="newGameYes" class="img" type="button" aria-label="새로 시작" style="left:58px;top:126px;width:110px;height:30px"><img src="assets/ui/btn-newgame.png" alt=""></button><button id="newGameNo" class="img" type="button" aria-label="취소" style="left:182px;top:126px;width:110px;height:30px"><img src="assets/ui/btn-cancel.png" alt=""></button></div></div>
+
+  <div id="loadingScreen" class="screen" role="status"><b id="loadingText">불러오는 중</b><div class="gauge loading"><img class="gFrame" src="assets/ui/gauge-loading.png" alt=""><div class="gFill" id="loadingFill"><img src="assets/ui/gauge-fill-loading.png" alt=""></div></div></div>
+</div>
+<div id="rotateHint"><img src="assets/ui/rotate.png" alt=""><p>기기를 가로로 돌려 주세요</p></div>
+</div>
+<script>window.GAME_VERSION='5e863067'</script>
+<script src="js/assets.js?v=5e863067"></script>
+<script src="js/art.js?v=5e863067"></script>
+<script src="js/game.js?v=5e863067"></script>
+</body>
+</html>

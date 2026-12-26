@@ -1,0 +1,6 @@
+{
+  // Cloudflare Workers 정적 배포 설정. public 폴더가 그대로 게임이 됩니다.
+  "name": "skeleton-vs-human",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "not_found_handling": "404-page" }
+}
