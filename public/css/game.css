@@ -3,93 +3,102 @@
 @font-face{font-family:Galmuri11;src:url(../assets/fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:Galmuri9;src:url(../assets/fonts/Galmuri9.woff2) format('woff2');font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0c080d;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f1412;overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
 .hidden{display:none!important}
-#undead-game-v3{position:fixed;inset:0;background:#0c080d;overflow:hidden;color:#f3e6cb;font:12px/1.35 Galmuri11,monospace}
-#stage{position:absolute;left:0;top:0;width:800px;height:450px;transform-origin:0 0;overflow:hidden;background:#17121a}
+#undead-game-v3{position:fixed;inset:0;touch-action:none;background:#0f1412;overflow:hidden;color:#f1ecd9;font:12px/1.35 Galmuri11,monospace}
+#stage{--ol:0 1px #0d110f,1px 0 #0d110f,-1px 0 #0d110f,0 -1px #0d110f;position:absolute;left:0;top:0;width:800px;height:450px;transform-origin:0 0;overflow:hidden;background:#0f1412}
 img{display:block;-webkit-user-drag:none;pointer-events:none}
 button{appearance:none;border:0;margin:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
 b,h2{font-weight:700}h2,p{margin:0}
-button:focus-visible{outline:2px solid #ffe08a;outline-offset:1px}
+button:focus-visible{outline:2px solid #a8f0d4;outline-offset:1px}
 .screen{position:absolute;inset:0;overflow:hidden}
 .fill{position:absolute;inset:0;width:800px;height:450px}
 /* 그림이 곧 버튼 */
-.img{position:absolute}.img>img{width:100%;height:100%}.img>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;text-shadow:0 1px #120a10,1px 0 #120a10,-1px 0 #120a10,0 -1px #120a10}
+.img{position:absolute}.img>img{width:100%;height:100%}.img>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;text-shadow:var(--ol)}
 .img:not(:disabled):hover,.icon:hover,.arrow:not(:disabled):hover,.slot:hover,.answer:hover,.upgrade:not(:disabled):hover{filter:brightness(1.18)}
-.img:not(:disabled):active,.icon:active,.arrow:not(:disabled):active,.slot:active,.answer:active,.upgrade:not(:disabled):active,.card:not(:disabled):active,.potion:not(:disabled):active{transform:translateY(1px);filter:brightness(.88)}
+.img:not(:disabled):active,.icon:active,.arrow:not(:disabled):active,.slot:active,.answer:active,.upgrade:not(:disabled):active,.potion:not(:disabled):active{transform:translateY(1px);filter:brightness(.88)}
 .img:disabled,.arrow:disabled,.upgrade:disabled{filter:grayscale(.85) brightness(.55);cursor:default}
-.shade{position:absolute;inset:0;background:rgba(8,5,10,.72);z-index:60}
+.shade{position:absolute;inset:0;background:rgba(8,12,10,.66);z-index:60}
 .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background-size:100% 100%}
-.ptitle{position:absolute;left:50%;top:16px;height:22px;transform:translateX(-50%)}
 
-/* 메인 */
-#titleLogo{position:absolute;left:153px;top:8px;width:494px}
+/* 메인: 이정표에 매단 나무판 */
+#titleLogo{position:absolute;left:153px;top:4px;width:494px}
 #menuFx{position:absolute;inset:0;width:800px;height:450px;pointer-events:none;image-rendering:pixelated}
-#gameStart{left:329px;top:201px;width:186px;height:45px}#continueBtn{left:343px;top:252px;width:159px;height:40px}#settingsBtn{left:343px;top:298px;width:159px;height:40px}#exitBtn{left:343px;top:344px;width:159px;height:40px}
-.check{position:absolute;left:86px;height:20px;display:flex;align-items:center;gap:10px;cursor:pointer}.check input{position:absolute;opacity:0}.check i{width:20px;height:20px;background:url(../assets/ui/check-off.png) 0 0/100% 100%}.check input:checked+i{background-image:url(../assets/ui/check-on.png)}.check input:focus-visible+i{outline:2px solid #ffe08a}
-#mainNotice{position:absolute;left:20px;right:20px;top:120px;text-align:center;font:10px/1.5 Galmuri9;color:#cbb891}
+#signpost{position:absolute;left:402px;top:188px;width:30px;height:262px}
+#gameStart{left:328px;top:202px;width:190px;height:44px}#continueBtn{left:346px;top:252px;width:160px;height:36px}#settingsBtn{left:338px;top:293px;width:150px;height:34px}#exitBtn{left:350px;top:332px;width:156px;height:34px}
+#clearBadge{position:absolute;left:351px;top:374px;width:132px;height:26px}
+.check{position:absolute;left:92px;height:20px;display:flex;align-items:center;gap:10px;cursor:pointer}.check input{position:absolute;opacity:0}.check i{width:20px;height:20px;background:url(../assets/ui/check-off.png) 0 0/100% 100%}.check input:checked+i{background-image:url(../assets/ui/check-on.png)}.check input:focus-visible+i{outline:2px solid #a8f0d4}
+#mainNotice{position:absolute;left:20px;right:20px;top:134px;text-align:center;font:10px/1.5 Galmuri9;color:#c3cdbd}
 #newGameText{position:absolute;left:20px;right:20px;top:52px;text-align:center;line-height:1.6}
 
-/* 전투 */
+/* 전투 상단: 뼈(아군)와 쇠(적) 체력바, 가운데 매달린 나무판 */
 #battleCanvas{position:absolute;left:0;top:0;width:800px;height:350px;touch-action:none;image-rendering:pixelated}
 #battleHud{position:absolute;inset:0;pointer-events:none}
-.res{position:absolute;top:5px;width:74px;height:19px;background:url(../assets/ui/plate-hud.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 6px}.res img{height:12px}.res b{font-size:12px;line-height:19px}
-#stagePlate{position:absolute;left:347px;top:4px;width:230px;height:24px;background:url(../assets/ui/plate-stage.png) 0 0/100% 100%;display:flex;align-items:center;gap:8px;padding:0 10px;white-space:nowrap;overflow:hidden}#stageTitle{color:#ffe08a}#stageSub{flex:1;font:10px Galmuri9;color:#d9c8a4;overflow:hidden;text-overflow:ellipsis}#timerText{font:10px Galmuri9;color:#a99a80}
-.gauge{position:absolute;height:15px}.gFrame{position:absolute;left:0;top:0;width:100%;height:100%}.gFill{position:absolute;left:3px;top:3px;bottom:3px;overflow:hidden}.gFill img{height:100%;width:var(--w)}.gauge b{position:absolute;inset:0;text-align:center;font:10px/15px Galmuri9;text-shadow:0 1px #120a10,1px 0 #120a10,-1px 0 #120a10,0 -1px #120a10}
-.gauge.ally,.gauge.enemy{width:180px;top:31px;--w:174px}.gauge.ally{left:22px}.gauge.enemy{left:598px}.gIcon{position:absolute;top:1px;height:13px}.ally .gIcon{left:-16px}.enemy .gIcon{right:-16px}
-#bossBanner{position:absolute;left:240px;top:32px;width:320px;text-align:center}#bossName{display:block;height:15px;color:#ffd9a0;text-shadow:0 1px #120a10,1px 0 #120a10,-1px 0 #120a10,0 -1px #120a10}.gauge.boss{left:0;top:16px;width:320px;height:14px;--w:314px}.gauge.boss b{line-height:14px}
-.icon{position:absolute;top:4px;width:24px;height:24px;background:url(../assets/ui/btn-icon.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;z-index:5}.icon img{max-width:13px;max-height:13px}
-#cameraControls button{position:absolute;top:140px;width:30px;height:60px;background:url(../assets/ui/btn-camera.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;opacity:.85}#cameraControls img{height:12px}#cameraLeft{left:4px}#cameraRight{right:4px}
-#notice{position:absolute;left:190px;top:327px;width:420px;height:20px;background:url(../assets/ui/plate-notice.png) 0 0/100% 100%;text-align:center;font:10px/20px Galmuri9;color:#f0e0bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;pointer-events:none;transition:opacity .3s}#notice.quiet{opacity:0}
-#battleDock{position:absolute;left:0;top:350px;width:800px;height:100px;background:url(../assets/ui/dock.png) 0 0/100% 100%}
-.potion{position:absolute;left:6px;width:42px;height:29px;background:url(../assets/ui/slot-potion.png) 0 0/100% 100%}.potion img{position:absolute;left:5px;top:3px;height:23px}.potion b{position:absolute;right:6px;bottom:3px;font:10px Galmuri9;text-shadow:0 1px #120a10,1px 0 #120a10,-1px 0 #120a10}#usePotionred{top:5px}#usePotionblue{top:36px}#usePotiongold{top:67px}.potion[aria-pressed=true]{background-image:url(../assets/ui/slot-potion-on.png)}.potion:disabled{filter:grayscale(.8) brightness(.6);cursor:default}
-.unitShop{position:absolute;left:53px;top:5px;width:742px;height:92px;display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}.unitShop::-webkit-scrollbar{display:none}
-.unitSlot{position:relative;flex:0 0 72px;width:72px;height:90px}
-.card{position:absolute;inset:0;width:72px;height:90px;background:0 0/100% 100% no-repeat;text-align:center}
-.card .pt{position:absolute;left:6px;top:6px;width:60px;height:38px}
-.card .nm{position:absolute;left:3px;right:3px;top:45px;height:11px;font:10px/11px Galmuri9;white-space:nowrap;letter-spacing:-.4px;display:flex;justify-content:center;transform-origin:50% 50%}
-.card .cs{position:absolute;left:3px;right:3px;top:56px;height:12px;display:flex;align-items:center;justify-content:center;gap:2px;font:10px/12px Galmuri9;color:#ffe9b8}.card .cs img{height:9px}.card .cs span{margin-right:2px}
-.card .lv{position:absolute;left:3px;right:3px;top:67px;font:10px/10px Galmuri9;color:#cdbfa6;transform:scale(.9)}
-.card .pg{position:absolute;left:6px;top:78px;width:60px;height:8px;overflow:hidden}.card .pg img{width:60px;height:8px}.card .tm{position:absolute;left:5px;right:5px;top:77px;font:10px/10px Galmuri9;text-shadow:0 1px #120a10,1px 0 #120a10,-1px 0 #120a10}
-.card:disabled{cursor:default}.card.poor .pt,.card:disabled .pt{filter:brightness(.5) saturate(.6)}.card.poor .cs{color:#ff9a80}.card.busy .pt{filter:brightness(.75)}
-.card:not(:disabled):hover{filter:brightness(1.14)}
-.cnt{position:absolute;left:4px;top:4px;min-width:16px;height:13px;padding:0 3px;background:url(../assets/ui/badge.png) 0 0/100% 100%;font:10px/13px Galmuri9;text-align:center;pointer-events:none}
-.grip{position:absolute;right:4px;top:4px;width:15px;height:13px;background:url(../assets/ui/grip-plate.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;opacity:.8}.grip img{height:7px}.moving{z-index:3;filter:brightness(1.3)}
-#pauseActions{background:rgba(8,5,10,.6);height:350px;z-index:20}
+#stagePlate{position:absolute;left:282px;top:0;width:236px;height:31px;background:url(../assets/ui/sign-stage.png) 0 0/100% 100%;display:flex;align-items:center;gap:7px;padding:6px 11px 0;white-space:nowrap;overflow:hidden}#stageTitle{color:#fff3d2}#stageSub{flex:1;font:10px Galmuri9;color:#ead9b6;overflow:hidden;text-overflow:ellipsis}#timerText{font:10px Galmuri9;color:#c5ab80}
+.gauge{position:absolute;height:19px}.gFrame{position:absolute;left:0;top:0;width:100%;height:100%}.gFill{position:absolute;left:11px;top:5px;height:9px;overflow:hidden}.gFill img{height:9px;width:var(--w)}.gauge b{position:absolute;inset:0;text-align:center;font:10px/19px Galmuri9;text-shadow:var(--ol)}
+.gauge.ally,.gauge.enemy{width:200px;top:5px;--w:178px}.gauge.ally{left:24px}.gauge.enemy{left:576px}.gIcon{position:absolute;top:3px;height:13px}.ally .gIcon{left:-16px}.enemy .gIcon{right:-16px}
+#bossBanner{position:absolute;left:235px;top:35px;width:330px;text-align:center}#bossName{display:block;height:15px;color:#ffd2ae;text-shadow:var(--ol)}.gauge.boss{left:0;top:15px;width:330px;--w:308px}
+.icon{position:absolute;top:28px;width:24px;height:22px;background:url(../assets/ui/btn-icon.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;z-index:5}.icon img{max-width:12px;max-height:12px}
+#cameraControls button{position:absolute;top:150px;width:28px;height:58px;background:url(../assets/ui/btn-camera.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;opacity:.9}#cameraControls img{height:12px}#cameraLeft{left:4px}#cameraRight{right:4px}
+#notice{position:absolute;left:100px;top:71px;width:600px;height:18px;text-align:center;font:12px/18px Galmuri11;color:#f6f1dc;text-shadow:var(--ol);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity .3s}#notice.quiet{opacity:0}
+/* 하단: 흙 단면에 박힌 비석 카드 */
+#battleDock{position:absolute;left:0;top:338px;width:800px;height:112px;background:url(../assets/ui/dock.png) 0 0/100% 100%}
+#resTray{position:absolute;left:4px;top:-12px;display:flex;gap:3px;pointer-events:none}.res{width:66px;height:22px;padding:0 7px 3px 6px;background:url(../assets/ui/tag-res.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:space-between}.res img{height:12px}.res b{font-size:12px;line-height:19px;color:#fff3d2;text-shadow:var(--ol)}
+.potion{position:absolute;left:5px;width:42px;height:29px;background:url(../assets/ui/slot-potion.png) 0 0/100% 100%}.potion img{position:absolute;left:6px;top:4px;height:21px}.potion b{position:absolute;right:7px;bottom:4px;font:10px Galmuri9;text-shadow:var(--ol)}#usePotionred{top:18px}#usePotionblue{top:49px}#usePotiongold{top:80px}.potion[aria-pressed=true]{background-image:url(../assets/ui/slot-potion-on.png)}.potion:disabled{cursor:default}.potion:disabled img{filter:grayscale(.9) brightness(.55)}.potion:disabled b{color:#8b8574}
+.unitShop{position:absolute;left:52px;top:14px;width:744px;height:98px;display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}.unitShop::-webkit-scrollbar{display:none}
+.unitSlot{position:relative;flex:0 0 72px;width:72px;height:98px}
+.card{position:absolute;left:0;top:5px;width:72px;height:92px;background:0 0/100% 100% no-repeat;text-align:center;transition:top .08s steps(2)}
+.card .niche{position:absolute;left:10px;top:8px;width:52px;height:38px;overflow:hidden;border-radius:25px 25px 0 0/15px 15px 0 0}.card .pt{position:absolute;left:-4px;top:0;width:60px;height:38px}.card .mound{position:absolute;left:-1px;bottom:-1px;width:54px;height:10px}
+.card .nm{position:absolute;left:4px;right:4px;top:48px;height:11px;font:10px/11px Galmuri9;white-space:nowrap;letter-spacing:-.4px;display:flex;justify-content:center;transform-origin:50% 50%;color:#fbf7e4;text-shadow:var(--ol)}
+.card .cs{position:absolute;left:3px;right:3px;top:59px;height:12px;display:flex;align-items:center;justify-content:center;gap:2px;font:10px/12px Galmuri9;color:#f6e7bd;text-shadow:var(--ol)}.card .cs img{height:9px}.card .cs span{margin-right:2px}
+.card .lv,.card .tm{position:absolute;left:3px;right:3px;font:10px/10px Galmuri9;color:#dfe4d2;text-shadow:var(--ol)}.card .lv{top:70px;transform:scale(.9)}.card .tm{top:80px}.card.busy .tm{color:#b8f5dc}
+.card:disabled{cursor:default}.card.poor .pt{filter:brightness(.45) saturate(.5)}.card:disabled:not(.busy) .pt{filter:brightness(.4) saturate(.4)}.card.poor .cs{color:#ffab8a}
+.card:not(:disabled):hover{top:1px}.card:not(:disabled):active{top:7px;filter:brightness(.88)}
+.cnt{position:absolute;left:0;top:4px;width:18px;height:15px;background:url(../assets/ui/badge.png) 0 0/100% 100%;font:10px/15px Galmuri9;color:#37291b;text-align:center;pointer-events:none}
+.grip{position:absolute;right:0;top:3px;width:18px;height:17px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;opacity:.75}.grip img{height:8px}.moving{z-index:3;filter:brightness(1.3)}
+#pauseActions{height:338px;z-index:20}
 
-/* 결과 */
-#resultOverlay{z-index:30}#resultOverlay[data-outcome=lose] .winOnly,#resultOverlay:not([data-outcome=lose]) .loseOnly{display:none}
-#titleWin,#titleLose{position:absolute;left:0;right:0;top:122px;margin:auto;height:26px}
-#resultDesc{position:absolute;left:120px;right:120px;top:151px;height:48px;text-align:center;color:#ffe3a6;white-space:pre-line;overflow:hidden;line-height:16px}
-#xpResult{position:absolute;left:110px;right:110px;top:199px;height:36px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 14px;font:10px/12px Galmuri9;color:#d8c9ab;overflow:hidden}#xpResult .xpBreakdown{display:none}
-#replayBox{position:absolute;left:6px;top:6px;height:24px;display:flex;align-items:center;gap:2px}#replayPlate{width:60px;height:22px;background:url(../assets/ui/plate-replay.png) 0 0/100% 100%;text-align:center;line-height:22px}#replayButton{position:relative;width:52px;height:22px}
-.arrow{width:18px;height:20px;background:url(../assets/ui/btn-arrow.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center}.arrow img{height:8px}
-#openGoldShop{left:702px;top:6px;width:92px;height:26px}
-#loadoutPanel{position:absolute;left:90px;top:246px;width:620px;height:140px;background:url(../assets/ui/panel-loadout.png) 0 0/100% 100%}.loadHead{position:absolute;left:14px;right:14px;top:8px;display:flex;justify-content:space-between}.loadHead span{font:10px/16px Galmuri9;color:#d9c8a4}
-#loadoutChoices{position:absolute;left:10px;top:27px;width:602px;height:104px;overflow-y:auto;display:grid;grid-template-columns:repeat(5,118px);grid-auto-rows:28px;gap:3px 2px;justify-content:start;scrollbar-width:thin;scrollbar-color:#8f6b47 #1c1720;touch-action:pan-y}
-.chip{position:relative;width:118px;height:28px;background:url(../assets/ui/chip.png) 0 0/100% 100%;text-align:left}.chip[aria-pressed=true]{background-image:url(../assets/ui/chip-on.png)}.chip img{position:absolute;left:3px;top:3px;width:35px;height:22px;object-fit:cover;object-position:50% 20%}.chip span{position:absolute;left:39px;right:3px;top:0;height:28px;display:flex;align-items:center;font:10px/11px Galmuri9;letter-spacing:-.3px;word-break:keep-all}.chip:not([aria-pressed=true]) span{color:#b8a98d}.chip:hover{filter:brightness(1.2)}
-#resultMain{left:190px;top:402px;width:104px;height:32px}#resultNext{left:316px;top:400px;width:168px;height:36px}#resultRetry{left:506px;top:402px;width:104px;height:32px}
+/* 결과: 위는 전장, 가운데 비석, 아래는 다음에 부를 묘비들 */
+#resultOverlay{z-index:30;background:#150e0b}#resultOverlay[data-outcome=lose] .winOnly,#resultOverlay:not([data-outcome=lose]) .loseOnly{display:none}
+.art{position:absolute;left:0;top:-186px;width:800px;height:450px}
+#grave{position:absolute;left:244px;top:6px;width:312px;height:262px}#grave>img{position:absolute;inset:0;width:312px;height:262px}#resultSoil{position:absolute;left:0;top:246px;width:800px;height:204px}
+#resultDesc{position:absolute;left:20px;right:20px;top:66px;height:76px;display:flex;align-items:center;justify-content:center;text-align:center;color:#f5eed3;white-space:pre-line;overflow:hidden;line-height:15px;word-break:keep-all}#resultDesc.long{font:10px/12px Galmuri9}
+#xpResult{position:absolute;left:20px;right:20px;top:148px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:10px/13px Galmuri9;color:#cfd8c6;overflow:hidden}#xpResult .xpBreakdown{display:none}
+#replayBox{position:absolute;left:6px;top:7px;height:24px;display:flex;align-items:center;gap:3px}#replayPlate{width:62px;height:22px;background:url(../assets/ui/plate-replay.png) 0 0/100% 100%;text-align:center;line-height:22px}#replayButton{position:relative;width:54px;height:22px}
+.arrow{width:20px;height:20px;background:url(../assets/ui/btn-arrow.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center}.arrow img{height:8px}
+#openGoldShop{left:690px;top:6px;width:104px;height:28px}
+.loadHead{position:absolute;left:14px;right:14px;top:267px;display:flex;justify-content:space-between;text-shadow:var(--ol)}.loadHead span{font:10px/16px Galmuri9;color:#d8ceb4}
+#loadoutChoices{position:absolute;left:12px;top:287px;width:782px;height:115px;overflow-y:auto;display:grid;grid-template-columns:repeat(6,124px);grid-auto-rows:34px;gap:5px 6px;align-content:start;padding:2px 1px;scrollbar-width:thin;scrollbar-color:#74543b #211610;touch-action:pan-y}
+.chip{position:relative;width:124px;height:34px;background:url(../assets/ui/chip.png) 0 0/100% 100%;text-align:left}.chip[aria-pressed=true]{background-image:url(../assets/ui/chip-on.png)}.chip img{position:absolute;left:5px;top:5px;width:34px;height:24px;object-fit:cover;object-position:50% 20%}.chip span{position:absolute;left:46px;right:5px;top:0;height:34px;display:flex;align-items:center;font:10px/11px Galmuri9;letter-spacing:-.3px;word-break:keep-all}.chip:not([aria-pressed=true]) span{color:#a9b3a4}.chip:not([aria-pressed=true]) img{filter:brightness(.78) saturate(.7)}.chip:hover{filter:brightness(1.15)}
+#resultMain{left:178px;top:411px;width:104px;height:30px}#resultNext{left:312px;top:408px;width:176px;height:36px}#resultRetry{left:518px;top:411px;width:104px;height:30px}
+.img.bone>span,#resultNext>span,#confirmGoldBuy>span{color:#37291b;text-shadow:0 1px #fdfbee}
+
+/* 올 클리어 */
+#endingScreen{z-index:90;background:#0f1412;animation:rise 1.2s steps(12)}@keyframes rise{from{opacity:0}}
+#endingTitle{position:absolute;left:470px;top:34px;width:300px;height:64px}#endingText{position:absolute;left:470px;width:300px;top:108px;text-align:center;line-height:20px;text-shadow:var(--ol)}
+#endingStats{position:absolute;left:510px;top:164px;width:220px;margin:0;display:grid;grid-template-columns:1fr auto;gap:5px 0;text-shadow:var(--ol)}#endingStats dt{color:#d9c4d2}#endingStats dd{margin:0;text-align:right;color:#fff3c4;font-weight:700}
+#endingMain{left:492px;top:392px;width:124px;height:34px}#endingBack{left:628px;top:392px;width:124px;height:34px}
 
 /* 상점 */
-#goldShop{z-index:35}.dim{position:absolute;inset:0;background:rgba(20,10,8,.52)}
-#closeGoldShop{left:8px;top:8px;width:84px;height:24px}#shopTitle{position:absolute;left:300px;top:6px;width:200px}
-#shopGoldPlate{position:absolute;left:700px;top:8px;width:92px;height:24px;background:url(../assets/ui/plate-gold.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;gap:6px}#shopGoldPlate img{height:12px}
-.slot{position:absolute;width:178px;height:46px;background:url(../assets/ui/slot-product.png) 0 0/100% 100%;text-align:left}.slot[aria-pressed=true]{background-image:url(../assets/ui/slot-product-on.png)}.slot>img{position:absolute;left:10px;top:8px;height:30px;max-width:32px;object-fit:contain}.slot span{position:absolute;left:48px;top:8px}.slot span b,.slot span i{display:block;font-style:normal}.slot span i{font:10px/14px Galmuri9;color:#d6c6a3}
-.slot em,.upgrade em{position:absolute;right:11px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:3px;font-style:normal;color:#ffe08a}.slot em img,.upgrade em img{height:11px}
-.upgrade{position:absolute;width:178px;height:28px;background:url(../assets/ui/slot-upgrade.png) 0 0/100% 100%;text-align:left}.upgrade>img{position:absolute;left:10px;top:9px;height:10px}.upgrade b{position:absolute;left:28px;top:0;line-height:28px;font-size:12px}
-#merchantImage{position:absolute;left:316px;top:44px;width:168px}#merchantSpeech{position:absolute;left:250px;top:246px;width:300px;height:44px;background:url(../assets/ui/speech.png) 0 0/100% 100%;color:#3a2516;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 14px;line-height:15px}
+#goldShop{z-index:35}.dim{position:absolute;inset:0;background:rgba(18,12,8,.3)}#shopCounter{position:absolute;left:0;top:324px;width:800px;height:126px}
+#closeGoldShop{left:8px;top:8px;width:84px;height:24px}#shopTitle{position:absolute;left:294px;top:5px;width:212px}
+#shopGoldPlate{position:absolute;left:696px;top:8px;width:96px;height:24px;background:url(../assets/ui/plate-gold.png) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;gap:6px}#shopGoldPlate img{height:12px}
+.slot{position:absolute;width:178px;height:46px;background:url(../assets/ui/slot-product.png) 0 0/100% 100%;text-align:left}.slot[aria-pressed=true]{background-image:url(../assets/ui/slot-product-on.png)}.slot>img{position:absolute;left:8px;top:8px;height:30px;width:32px;object-fit:contain}.slot span{position:absolute;left:50px;top:8px;text-shadow:var(--ol)}.slot span b,.slot span i{display:block;font-style:normal}.slot span i{font:10px/14px Galmuri9;color:#e3d2ad}
+.slot em,.upgrade em{position:absolute;right:11px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:3px;font-style:normal;color:#fff0b8;text-shadow:var(--ol)}.slot em img,.upgrade em img{height:11px}
+.upgrade{position:absolute;width:178px;height:28px;background:url(../assets/ui/slot-upgrade.png) 0 0/100% 100%;text-align:left}.upgrade>img{position:absolute;left:10px;top:9px;height:10px}.upgrade b{position:absolute;left:28px;top:0;line-height:28px;font-size:12px;text-shadow:var(--ol)}
+#merchantImage{position:absolute;left:316px;top:40px;width:168px}#merchantSpeech{position:absolute;left:250px;top:240px;width:300px;height:44px;background:url(../assets/ui/speech.png) 0 0/100% 100%;color:#37291b;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 14px;line-height:15px}
 #gachaImage{position:absolute;left:589px;top:42px;width:180px}
-#shopDescription{position:absolute;left:12px;top:300px;width:606px;height:28px;background:url(../assets/ui/plate-desc.png) 0 0/100% 100%;text-align:center;line-height:28px;white-space:nowrap;overflow:hidden}#confirmGoldBuy{left:628px;top:300px;width:160px;height:28px}
-#sellHead{position:absolute;left:0;right:0;top:336px;display:flex;justify-content:center;align-items:center;gap:4px}#sellPlate{width:150px;height:22px;background:url(../assets/ui/plate-sell.png) 0 0/100% 100%;text-align:center;line-height:22px}#lootPageText{font:10px Galmuri9;color:#d6c6a3;margin-left:4px}
-#shopInventory{position:absolute;left:12px;top:364px;width:776px;height:46px;display:flex;gap:6px;justify-content:center;align-items:center}
-.loot{position:relative;width:150px;height:46px;background:url(../assets/ui/slot-loot.png) 0 0/100% 100%;text-align:left}.loot>img{position:absolute;left:9px;top:8px;width:30px;height:30px;object-fit:contain}.loot span{position:absolute;left:44px;top:8px}.loot b{display:block}.loot i{display:flex;align-items:center;gap:3px;font:10px/14px Galmuri9;color:#ffe08a}.loot i img{height:10px}.loot:hover{filter:brightness(1.2)}
-#gachaRecords{position:absolute;left:0;right:0;top:420px;text-align:center;font:10px Galmuri9;color:#e3d3b0;text-shadow:0 1px #120a10}
+#shopDescription{position:absolute;left:12px;top:291px;width:606px;height:28px;background:url(../assets/ui/plate-desc.png) 0 0/100% 100%;text-align:center;line-height:28px;white-space:nowrap;overflow:hidden}#confirmGoldBuy{left:628px;top:291px;width:160px;height:28px}
+#sellHead{position:absolute;left:0;right:0;top:334px;display:flex;justify-content:center;align-items:center;gap:4px}#sellPlate{width:150px;height:22px;background:url(../assets/ui/plate-sell.png) 0 0/100% 100%;text-align:center;line-height:22px}#lootPageText{font:10px Galmuri9;color:#c3cdbd;margin-left:4px}
+#shopInventory{position:absolute;left:12px;top:364px;width:776px;height:46px;display:flex;gap:6px;justify-content:center;align-items:center;text-shadow:var(--ol)}
+.loot{position:relative;width:150px;height:46px;background:url(../assets/ui/slot-loot.png) 0 0/100% 100%;text-align:left;text-shadow:var(--ol)}.loot>img{position:absolute;left:9px;top:8px;width:30px;height:30px;object-fit:contain}.loot span{position:absolute;left:49px;top:8px}.loot b{display:block}.loot i{display:flex;align-items:center;gap:3px;font:10px/14px Galmuri9;color:#fff0b8}.loot i img{height:10px}.loot:hover{filter:brightness(1.2)}
+#gachaRecords{position:absolute;left:0;right:0;top:421px;text-align:center;font:10px Galmuri9;color:#ead9b6;text-shadow:var(--ol)}
 #gachaResultModal,#unlockModal{z-index:70}#gachaResultText{position:absolute;left:24px;right:24px;top:48px;height:112px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;line-height:1.5;overflow:hidden}#gachaResultText.long{font:10px/1.45 Galmuri9}
-#unlockPreview{position:absolute;left:70px;top:35px;width:190px;height:104px;image-rendering:pixelated}#unlockName{position:absolute;left:10px;right:10px;top:137px;text-align:center;color:#ffe08a;font-size:12px}#unlockDescription{position:absolute;left:18px;right:18px;top:155px;height:48px;text-align:center;font:10px/15px Galmuri9;color:#e6d8b8;display:flex;align-items:center;justify-content:center;word-break:keep-all}#unlockSelection{position:absolute;left:10px;right:10px;top:205px;text-align:center;font:10px Galmuri9;color:#a99a80}
-#sphinxTimer{position:absolute;left:0;right:0;top:14px;text-align:center;color:#ffb27a}#sphinxQuestion{position:absolute;left:30px;right:30px;top:38px;height:40px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:#ffe9b8;word-break:keep-all}#sphinxDoors{position:absolute;left:30px;right:30px;top:86px;display:flex;justify-content:space-around;align-items:flex-end;height:170px}#sphinxDoors img{height:auto;width:112px}
-.answer{position:absolute;top:276px;width:126px;height:32px;background:url(../assets/ui/btn-answer.png) 0 0/100% 100%;font-weight:700;text-shadow:0 1px #120a10,1px 0 #120a10,-1px 0 #120a10,0 -1px #120a10}#sphinxAnswer0{left:26px}#sphinxAnswer1{left:160px}#sphinxAnswer2{left:294px}#sphinxAnswer3{left:428px}
-#chapterStory{z-index:80;background:#0c080d;cursor:pointer}#chapterStoryImage{position:absolute;left:0;top:0;width:800px;height:450px;object-fit:contain}#chapterStoryText{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:10px Galmuri9;color:#cbb891;text-shadow:0 1px #120a10,1px 0 #120a10,-1px 0 #120a10}
-#loadingScreen{z-index:99;background:#0c080d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}.gauge.loading{position:relative;width:300px;height:14px;--w:294px}
+#unlockPreview{position:absolute;left:70px;top:46px;width:190px;height:104px;image-rendering:pixelated}#unlockName{position:absolute;left:10px;right:10px;top:157px;text-align:center;color:#c9f5e2;font-size:12px}#unlockDescription{position:absolute;left:14px;right:14px;top:171px;height:49px;text-align:center;white-space:pre-line;font:10px/12px Galmuri9;color:#edeedd;display:flex;align-items:center;justify-content:center;word-break:keep-all}#unlockSelection{position:absolute;left:10px;right:10px;top:220px;text-align:center;font:10px Galmuri9;color:#b3beac}
+#sphinxTimer{position:absolute;left:0;right:0;top:14px;text-align:center;color:#ffd9a0;text-shadow:var(--ol)}#sphinxQuestion{position:absolute;left:30px;right:30px;top:38px;height:40px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:#fff6dc;text-shadow:var(--ol);word-break:keep-all}#sphinxDoors{position:absolute;left:30px;right:30px;top:86px;display:flex;justify-content:space-around;align-items:flex-end;height:170px}#sphinxDoors img{height:auto;width:112px}
+.answer{position:absolute;top:276px;width:128px;height:34px;background:url(../assets/ui/btn-answer.png) 0 0/100% 100%;font-weight:700;text-shadow:var(--ol)}#sphinxAnswer0{left:26px}#sphinxAnswer1{left:160px}#sphinxAnswer2{left:294px}#sphinxAnswer3{left:428px}
+#chapterStory{z-index:80;background:#0f1412;cursor:pointer}#chapterStoryImage{position:absolute;left:0;top:0;width:800px;height:450px;object-fit:contain}#chapterStoryText{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:10px Galmuri9;color:#dfe4d2;text-shadow:var(--ol)}
+#loadingScreen{z-index:99;background:#0f1412;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}.gauge.loading{position:relative;width:300px;--w:278px}
 #rotateHint{display:none;position:absolute;left:0;right:0;bottom:12%;text-align:center;font:16px Galmuri11}#rotateHint img{margin:0 auto 10px;width:128px}
 @media(orientation:portrait) and (max-width:700px){#rotateHint{display:block}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -26,7 +26,7 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
   // ---------------------------------------------------------------- 그리기
   const GROUND=295,CASTLE_X=200,FACE_LEFT=new Set(['human','humanArcher','heavy','healer','knight','rifle','cannon','isaac','seline','phil','phil2','shane','kon','parhan','rifren','robin','humanAssassin','balloon','scout','sphinx','anubis','pharaoh','egyptian']);
   // 공격 동작에서 실제로 타격이 들어가는 프레임
-  const HIT_FRAME={soldier:2,warrior:2,archer:3,crossbow:2,assault:1,human:1,humanArcher:5,heavy:2,healer:2,assassin:2,isaac:2,hero:2,darkKnight:3,boneDragon:3,ailey:3,cat:4,dog:4,cerberus:4,greatWarrior:3,captain:3,axeKnight:4,toyHammer:5,goblin:2,phil:3,phil2:4,observer:3,humanAssassin:3,balloon:3,invisibleSkeleton:4,cursedHand:1,shane:3,kon:4,parhan:2,rifren:3,robin:4,sphinx:4,pharaoh:3,anubis:3,egyptian:2,knight:3,rifle:1,cannon:1,pirate:3,seline:4,javelin:3,darkAssault:2};
+  const HIT_FRAME={soldier:2,warrior:2,archer:3,crossbow:2,assault:1,human:1,humanArcher:5,heavy:2,healer:2,assassin:2,isaac:2,hero:2,darkKnight:2,boneDragon:3,ailey:3,cat:4,dog:4,cerberus:4,greatWarrior:3,captain:3,axeKnight:4,toyHammer:5,goblin:2,phil:3,phil2:4,observer:3,humanAssassin:3,balloon:3,invisibleSkeleton:3,cursedHand:1,shane:3,kon:4,parhan:2,rifren:3,robin:4,sphinx:4,pharaoh:3,anubis:3,egyptian:2,knight:3,rifle:1,cannon:1,pirate:3,seline:4,javelin:3,darkAssault:2};
   // 투사체가 늦게 나가는 유닛은 발사 시점에 타격 프레임을 맞춥니다.
   const RELEASE={javelin:.75,kon:.45,rifren:.45,robin:.5,toyHammer:6/7};
   const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -88,7 +88,7 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
       else if(n('idle')>1&&!['human','humanArcher'].includes(k))idx=Math.floor((now+(u.lane||0)*.13)/.16)%n('idle');
       else squash=Math.sin(now*3.2+(u.lane||0))>.25;
     }
-    u._motion={key,state,start:start(state),x:u.x,distance,movedAt};
+    const next={key,state,start:start(state),x:u.x,distance,movedAt};unitSound(u,k,state,prev,next);u._motion=next;
     return {state,idx,squash};
   }
   function drawShadow(x,y,half,alpha=.34){ctx.fillStyle='rgba(12,8,13,'+alpha+')';x=Math.round(x);half=Math.round(half);ctx.fillRect(x-half+3,y-2,half*2-6,1);ctx.fillRect(x-half+1,y-1,half*2-2,2);ctx.fillRect(x-half+3,y+1,half*2-6,1);}
@@ -159,6 +159,7 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
   const once=(e,total,n)=>Math.min(n-1,Math.max(0,Math.floor((1-e.life/total)*n)));
   // 모든 이펙트는 assets/fx 의 개별 이미지로 그립니다.
   function drawEffect(e){
+    effectSound(e);
     const G=GROUND;
     switch(e.kind){
       case 'hit':Art.fx(ctx,'hit',once(e,.2,4),e.x,e.y);return;
@@ -219,7 +220,7 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
     for(const [,paint] of actors)paint();
     Art.fx(ctx,'sign-wood',0,16,GROUND+30,{ay:1});Art.fx(ctx,'sign-coal',0,92,GROUND+30,{ay:1});
     for(const e of S.effects)drawEffect(e);
-    drawWeather();ctx.restore();drawSpeech();
+    drawWeather();ctx.restore();drawSpeech();sceneSound();
   }
 
   // 메인 화면: 횃불과 떠오르는 불씨
@@ -230,33 +231,12 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
     for(let i=0;i<22;i++){const life=(t*(.05+i%5*.012)+i*.137)%1,x=(i*173.3+Math.sin(t*.8+i)*14+life*60)%800,y=450-life*330;menuCtx.globalAlpha=Math.min(1,(1-life)*1.6)*.85;menuCtx.fillStyle=i%3?'#f0752a':'#ffd869';menuCtx.fillRect(Math.round(x),Math.round(y),i%4?1:2,i%4?1:2);}menuCtx.globalAlpha=1;
   }
 
-  const ready=Art.load(p=>{q('#loadingFill').style.width=Math.round(p*294)+'px';q('#loadingText').textContent='불러오는 중 '+Math.round(p*100)+'%';}).then(()=>{q('#loadingScreen').classList.add('hidden');q('#continueBtn').disabled=!S;}).catch(e=>{console.error(e);q('#loadingText').textContent='이미지를 불러오지 못했습니다. 새로고침해 주세요.';});
+  const ready=Art.load(p=>{q('#loadingFill').style.width=Math.round(p*278)+'px';q('#loadingText').textContent='불러오는 중 '+Math.round(p*100)+'%';}).then(()=>{q('#loadingScreen').classList.add('hidden');q('#continueBtn').disabled=!S;}).catch(e=>{console.error(e);q('#loadingText').textContent='이미지를 불러오지 못했습니다. 새로고침해 주세요.';});
   const UI={main:q('#mainScreen'),game:q('#gameScreen'),stage:q('#stageTitle'),sub:q('#stageSub'),overlay:q('#resultOverlay'),rDesc:q('#resultDesc'),xp:q('#xpResult')};
-  let audio = null, muted = false;
-  function initAudio(){
-    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
-  }
-  function tone(f,d=.07,type='square',v=.035,delay=0){
-    if(muted || !audio) return;
-    const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+delay;
-    o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
-    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t+d);
-  }
-  let lastSound={};
-  function sfx(n){
-    // 같은 소리가 한꺼번에 겹쳐 찢어지는 것을 막습니다.
-    const t=performance.now();if(t-(lastSound[n]||0)<45)return;lastSound[n]=t;
-    if(n==='gun'){tone(190,.05,'sawtooth',.03);tone(70,.09,'square',.025,.02);return;}
-    if(n==='boom'){tone(90,.16,'sawtooth',.035);tone(48,.26,'triangle',.05,.03);return;}
-    if(n==='buy'){tone(430,.06);tone(620,.07,'square',.03,.06)}
-    else if(n==='wood') tone(220,.08,'triangle',.025);
-    else if(n==='coal') tone(160,.09,'triangle',.03);
-    else if(n==='sword') tone(105,.045,'sawtooth',.018);
-    else if(n==='arrow') tone(700,.035,'triangle',.015);
-    else if(n==='win'){tone(523,.12,'triangle',.04);tone(659,.12,'triangle',.04,.12);tone(784,.18,'triangle',.04,.24)}
-    else if(n==='lose'){tone(240,.16,'sawtooth',.03);tone(150,.3,'sawtooth',.03,.16)}
-  }
+  let muted=false;
+  const initAudio=()=>Sound.unlock();
+  // 전투 소리는 soundfx 부분에서 동작에 맞춰 내고, 여기서는 진행 소리만 냅니다.
+  function sfx(n){if(n==='buy')Sound.ui('order');else if(n==='wood'||n==='coal')Sound.play(n,{vol:.8,vary:.04,pan:-.4});else if(n==='win'||n==='lose')Sound.play(n,{delay:S?.bossStage&&n==='win'?.5:.8});}
   function freshProfile(){return {gold:0,potions:{red:0,blue:0,gold:0},loot:{},gachaTickets:{epic:0,legendary:0}, clearedStages:[],pirateUnlocked:false,archerUnlocked:false,shieldUnlocked:false,assaultUnlocked:false,assassinUnlocked:false,bannerUnlocked:false,darkUnlocked:false,shieldEvolved:false,loadout:null,archerEvolved:false,evolved:false, xp:{soldier:0,archer:0,warrior:0,crossbow:0,shield:0,assault:0,heavyShield:0,assassin:0,banner:0,darkAssault:0,pirate:0},level:{soldier:1,archer:1,warrior:1,crossbow:1,shield:1,assault:1,heavyShield:1,assassin:1,banner:1,darkAssault:1,pirate:1} };}
   let profile=freshProfile();
   const POTIONS={red:{name:'레드포션',price:1,description:'1회용 · 다음에 생성되는 전투 유닛 1명의 공격력 +50%'},blue:{name:'블루포션',price:1,description:'1회용 · 다음에 생성되는 전투 유닛 1명의 이동속도 +30%'},gold:{name:'골드포션',price:2,description:'1회용 · 다음에 생성되는 전투 유닛 1명이 생성 후 10초간 무적'}};
@@ -274,22 +254,74 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
     if(enemy.lootOwner?.type==='goblin'&&Math.random()<.1){let key;if(Math.random()<.5){profile.gold++;key='coin';found.push('도둑고블린: 1 골드');}else{const table=DROP_TABLE[enemy.type]||DROP_TABLE.grunt;key=table[Math.floor(Math.random()*table.length)];profile.loot[key]=(profile.loot[key]||0)+1;found.push('도둑고블린: '+LOOT[key].name);}S.effects.push({kind:'loot',item:key,owner:enemy.lootOwner,x:enemy.x,life:.5});}
     if(goldRoll<.03){const n=1+Math.floor(Math.random()*2);profile.gold+=n;found.push(n+' 골드');S.effects.push({kind:'loot',item:'coin',owner:enemy.lootOwner,x:enemy.x,life:.5});}
     if(itemRoll<.03){const reward=itemDropKind(Math.random());let key;if(reward==='coins'){profile.gold+=5;found.push('5 골드');key='coin';}else if(reward!=='loot'){profile.potions[reward]++;found.push(POTIONS[reward].name);key=reward;}else{const table=DROP_TABLE[enemy.type]||DROP_TABLE.grunt;key=table[Math.floor(Math.random()*table.length)];profile.loot[key]=(profile.loot[key]||0)+1;found.push(LOOT[key].name);}S.effects.push({kind:'loot',item:key,owner:enemy.lootOwner,x:enemy.x,life:.5});}
-    if(enemy.type==='scout'&&!profile.advancedUnlocked?.includes('invisibleSkeleton')&&Math.random()<.6)recruitUnit('invisibleSkeleton');tryRecruit(enemy);if(found.length){tone(880,.07,'triangle');tone(1320,.12,'triangle',.04,.07);msg('획득: '+found.join(' · '));save();}
+    if(enemy.type==='scout'&&!profile.advancedUnlocked?.includes('invisibleSkeleton')&&Math.random()<.6)recruitUnit('invisibleSkeleton');tryRecruit(enemy);if(found.length){Sound.play('loot');msg('획득: '+found.join(' · '));save();}
   }
   function thankMerchant(extra=''){let i=(lastThanks+1+Math.floor(Math.random()*(THANKS.length-1)))%THANKS.length;lastThanks=i;q('#merchantSpeech').textContent=THANKS[i]+(extra?' '+extra:'');}
-  function openGoldShop(){if(!S?.over||onMain)return;ensureGold();shopOpen=true;shopSelection=null;q('#goldShop').classList.remove('hidden');q('#merchantSpeech').textContent='어서 오게! 포션도 사고, 전리품도 팔아 보게.';renderGoldShop();}
-  function closeGoldShop(){shopOpen=false;q('#goldShop').classList.add('hidden');save();updateUI();}
+  function openGoldShop(){if(!S?.over||onMain)return;Sound.ui('open');ensureGold();shopOpen=true;shopSelection=null;q('#goldShop').classList.remove('hidden');q('#merchantSpeech').textContent='어서 오게! 포션도 사고, 전리품도 팔아 보게.';renderGoldShop();}
+  function closeGoldShop(){Sound.ui('close');shopOpen=false;q('#goldShop').classList.add('hidden');save();updateUI();}
   function gachaResult(roll){const rewards=[[20,{text:'이번에는 꽝!'}],[10,{type:'red',n:1}],[10,{type:'red',n:2}],[10,{type:'blue',n:1}],[10,{type:'blue',n:2}],[10,{type:'gold',n:1}],[5,{type:'gold',n:2}],[10,{coins:3}],[5,{coins:5}],[2,{coins:25}],[1,{coins:50}],[.2,{coins:100}],[.3,{ticket:'ex'}],[4.5,{ticket:'epic'}],[.5,{ticket:'legendary'}],[1.5,{loot:20}]];let total=0;for(const [weight,result] of rewards){total+=weight;if(roll*100<total)return result;}return {loot:20};}
   function purchaseGold(key){
     if(!shopOpen||!S?.over)return false;ensureGold();if(!POTIONS[key]&&key!=='gacha')return false;const price=POTIONS[key]?.price||3;if(profile.gold<price)return false;profile.gold-=price;let text;
-    if(key==='gacha'){const result=gachaResult(Math.random());if(result.type){profile.potions[result.type]+=result.n;text=POTIONS[result.type].name+' '+result.n+'개 당첨!';}else if(result.coins){profile.gold+=result.coins;text=result.coins+'골드 당첨!';}else if(result.loot){const keys=Object.keys(LOOT),items={};for(let i=0;i<result.loot;i++){const key=keys[Math.floor(Math.random()*keys.length)];profile.loot[key]=(profile.loot[key]||0)+1;items[key]=(items[key]||0)+1;}text='잡템 20개 당첨!\n'+Object.entries(items).map(([k,n])=>LOOT[k].name+' ×'+n).join(' · ');}else if(result.ticket){text=grantRare(result.ticket);}else text=result.text;}
+    if(key!=='gacha')Sound.ui('coin');if(key==='gacha'){const result=gachaResult(Math.random());Sound.ui('gacha');Sound.play(result.ticket||result.coins>=25?'gacha_rare':result.coins||result.loot?'coins':result.type?'gacha_small':'gacha_fail',{delay:.72});if(result.type){profile.potions[result.type]+=result.n;text=POTIONS[result.type].name+' '+result.n+'개 당첨!';}else if(result.coins){profile.gold+=result.coins;text=result.coins+'골드 당첨!';}else if(result.loot){const keys=Object.keys(LOOT),items={};for(let i=0;i<result.loot;i++){const key=keys[Math.floor(Math.random()*keys.length)];profile.loot[key]=(profile.loot[key]||0)+1;items[key]=(items[key]||0)+1;}text='잡템 20개 당첨!\n'+Object.entries(items).map(([k,n])=>LOOT[k].name+' ×'+n).join(' · ');}else if(result.ticket){text=grantRare(result.ticket);}else text=result.text;}
     else{profile.potions[key]++;text=POTIONS[key].name+' 1개를 받았네.';}
     thankMerchant(key==='gacha'?'':text);if(key==='gacha'){q('#gachaResultText').textContent=text;q('#gachaResultText').classList.toggle('long',text.length>60);q('#gachaResultModal').classList.remove('hidden');}save();renderGoldShop();selectProduct(key);return true;
   }
-  function sellLoot(key){if(!shopOpen||!S?.over||!LOOT[key]||!(profile.loot[key]>0))return false;profile.loot[key]--;profile.gold+=LOOT[key].price;thankMerchant(LOOT[key].name+'을 '+LOOT[key].price+'골드에 샀네.');save();renderGoldShop();return true;}
+  function sellLoot(key){if(!shopOpen||!S?.over||!LOOT[key]||!(profile.loot[key]>0))return false;profile.loot[key]--;profile.gold+=LOOT[key].price;Sound.ui(LOOT[key].price?'sell':'click');thankMerchant(LOOT[key].name+'을 '+LOOT[key].price+'골드에 샀네.');save();renderGoldShop();return true;}
   function selectPotion(key){ensureGold();if(!S||S.over||S.pause||onMain||!POTIONS[key]||profile.potions[key]<=0)return false;S.selectedPotion=S.selectedPotion===key?null:key;msg(S.selectedPotion?POTIONS[key].name+' 선택: 다음에 완성되는 전투 유닛 1명에 적용됩니다.':'포션 선택 해제');updateGoldUI();save();return true;}
-  function applySpawnPotion(u){const key=S.selectedPotion;if(!POTIONS[key]||!(profile.potions[key]>0))return;profile.potions[key]--;S.selectedPotion=null;u.potion=key;if(key==='red')u.d*=1.5;if(key==='blue')u.v*=1.3;if(key==='gold')u.invincibleUntil=S.time+10;save();}
+  function applySpawnPotion(u){const key=S.selectedPotion;if(!POTIONS[key]||!(profile.potions[key]>0))return;profile.potions[key]--;S.selectedPotion=null;u.potion=key;Sound.play('potion',{delay:.05});if(key==='red')u.d*=1.5;if(key==='blue')u.v*=1.3;if(key==='gold')u.invincibleUntil=S.time+10;save();}
   let stageNo=1, S=null, last=performance.now();
+  // ---------------------------------------------------------------- 효과음
+  // 전투음은 계산 순간이 아니라 화면의 동작(타격 프레임·발사·쓰러짐)에 맞춰 냅니다.
+  const ATTACK_SOUND={soldier:'slash',assault:'slash',goblin:'stab',shane:'slash',egyptian:'slash',human:'slash',hero:'slash_heavy',warrior:'slash_heavy',greatWarrior:'slash_heavy',heavy:'slash_heavy',darkKnight:'slash_heavy',axeKnight:'slash_heavy',darkAssault:'stab',assassin:'stab',humanAssassin:'stab',knight:'lance',isaac:'holy_slash',phil:'slash',phil2:'holy_slash',
+    crossbow:'crossbow',javelin:'throw',kon:'bow',robin:'bow',cannon:'cannon',captain:'cannon',rifren:'magic_blue',seline:'magic_green',ailey:'magic_dark',anubis:'magic_dark',cat:'claw',cursedHand:'claw',cursedHandLeft:'claw',invisibleSkeleton:'claw',dog:'bite',cerberus:'bite_heavy',boneDragon:'bite_heavy',observer:'screech',parhan:'block',toyHammer:'hammer'};
+  const ATTACK2_SOUND={boneDragon:'roar',cat:'meow',phil:'holy_slash',phil2:'holy_slash',darkKnight:'slash_heavy',hero:'slash_heavy',ailey:'magic_dark'};
+  const EFFECT_SOUND={holy:'holy',slash:'holy_slash',friendlySword:'holy_slash',earth:'eruption',bomb:'throw',blast:'explosion',rifleShot:'gun',balloonArrow:'bow',mercBurst:'magic_blue',loot:'loot',heroHeal:'heal',revive:'revive',darkArea:'curse',shock:'stomp',raSun:'sun',pharaohCurse:'curse'};
+  const EFFECT_VOLUME={slash:.7,friendlySword:.7,balloonArrow:.8,mercBurst:.5,heroHeal:.6,shock:.7,loot:.9};
+  const LOOKS={armor:new Set(['human','humanArcher','heavy','knight','rifle','cannon','isaac','parhan','laserKai','darkKnight']),shield:new Set(['shield','heavyShield','shieldKnight']),flesh:new Set(['healer','seline','phil','phil2','shane','kon','rifren','robin','humanAssassin','scout','egyptian','ailey','cat','goblin','anubis','pharaoh']),big:new Set(['sphinx','boneDragon','balloon'])};
+  const DEATH_SOUND={healer:'die_woman',seline:'die_woman',rifren:'die_woman',ailey:'die_woman',dog:'die_beast',cerberus:'die_beast',robin:'die_beast',observer:'die_beast',cat:'meow',goblin:'laugh_goblin',balloon:'explosion_big',boneDragon:'die_big',sphinx:'die_big',anubis:'die_big',pharaoh:'die_big'};
+  // 등장할 때 우는 유닛
+  const CALL_SOUND={dog:'bark',cerberus:'growl',cat:'meow',goblin:'laugh_goblin',boneDragon:'roar',observer:'screech'};
+  const hitSound=k=>LOOKS.shield.has(k)?'block':LOOKS.big.has(k)?'hit_big':LOOKS.armor.has(k)?'hit_armor':LOOKS.flesh.has(k)?'hit_flesh':'hit_bone';
+  const deathSound=k=>DEATH_SOUND[k]||(LOOKS.armor.has(k)&&!['laserKai','darkKnight'].includes(k)||LOOKS.flesh.has(k)?'die_human':'die_bone');
+  // 화면 밖에서 나는 소리는 작게, 좌우 위치는 화면 위치대로
+  function battleSound(name,x,vol=1,opt={}){
+    if(!name||onMain)return;const sx=x-(S?.cameraX||0),off=Math.max(0,-sx,sx-800);if(off>500)return;
+    Sound.play(name,{vary:.05,battle:true,...opt,vol:vol*(1-off/700),pan:(sx-400)/400*.55});
+  }
+  function unitSound(u,k,state,prev,next){
+    const now=S.time||0,side=u.enemy||S.enemies.includes(u)?.85:1;
+    if(!prev){next.att=u.attack||0;next.flash=u.flashUntil||0;next.stun=u.stunUntil||0;next.barrier=u.barrierUntil||0;return;}
+    next.att=u.attack||0;next.due=prev.due;next.flash=u.flashUntil||0;next.stun=u.stunUntil||0;next.barrier=u.barrierUntil||0;next.block=u.blockUntil||0;
+    if(state==='death'){if(prev.state!=='death')battleSound(k==='toyHammer'?'die_bone':deathSound(k),u.x,k==='cat'?.8:1,k==='cat'?{rate:.8}:{});return;}
+    if(u.phase==='work'){const beat=Math.floor(now/(u.type==='wood'?.42:.51));next.beat=beat;if(prev.beat!==undefined&&beat!==prev.beat)battleSound(u.type==='wood'?'chop':'mine',u.x,.75);return;}
+    if(u.phase)return;
+    if((u.attack||0)>(prev.att||0)+.03&&u.type!=='pirate'){const late=RELEASE[k]!==undefined?RELEASE[k]*Math.max(.15,u.a||.8):0;next.due=now+late;next.second=!!u.attack2;}else next.second=prev.second;
+    if(next.due!==undefined&&now>=next.due){next.due=undefined;if(!(k==='seline'&&u.castKind==='earth'))battleSound((next.second&&ATTACK2_SOUND[k])||ATTACK_SOUND[k],u.x,side*(k==='observer'?.7:1));}
+    if((u.flashUntil||0)>(prev.flash||0))battleSound(hitSound(k),u.x,.9);
+    if((u.stunUntil||0)>(prev.stun||0)&&u.stunUntil>now)battleSound('stun',u.x);
+    if((u.barrierUntil||0)>(prev.barrier||0))battleSound('barrier',u.x);
+    if((u.blockUntil||0)>(prev.block||0))battleSound('block',u.x);
+    if(state!==prev.state){if(state==='guard'&&u.guardUntil>now)battleSound('block',u.x);else if(state==='jump')battleSound('jump',u.x);else if(state==='skill')battleSound('meow',u.x);}
+    if(u.type==='laserKai'){next.charge=u.charge||0;next.beam=u.beamRemaining>0;if(next.charge>=6.9&&!(prev.charge>=6.9))battleSound('laser_charge',u.x);if(next.beam&&!prev.beam)battleSound('laser',u.x);}
+  }
+  function effectSound(e){
+    if(e._s)return;e._s=1;let name=EFFECT_SOUND[e.kind],x=e.x??e.from??400;
+    if(e.kind==='cannonBlast')name=e.radius>80?'explosion_big':'explosion';if(e.kind==='slash'&&!e.wave)name=null;
+    if(name)battleSound(name,x,EFFECT_VOLUME[e.kind]||1);
+  }
+  // 성·보스·대사처럼 유닛에 붙지 않은 소리
+  let heard={};
+  function sceneSound(){
+    const now={s:S,ph:S.ph/S.pm,eh:S.bossStage?1:S.eh/S.em,boss:S.bossIntro?.text,isaac:S.isaacSpeech?.text,phase:S.desert?.phase,procession:S.desert?.procession,over:S.over},p=heard;heard=now;if(p.s!==S)return;
+    for(const [k,x] of [['ph',CASTLE_X],['eh',enemyBaseX()]]){
+      if(now[k]<=0&&p[k]>0)battleSound('collapse',x,1,{battle:false});else if(now[k]<.5&&p[k]>=.5)battleSound('crumble',x,1,{battle:false});else if(now[k]<p[k]-1e-6)battleSound('castle_hit',x,.8);
+    }
+    if(now.boss&&now.boss!==p.boss){Sound.play('boss');Sound.play('speak',{delay:.9,rate:S.bossIntro.type==='seline'?1.4:S.bossIntro.type==='phil'?1.2:.9});}
+    if(now.isaac&&now.isaac!==p.isaac)Sound.play('speak',{rate:1.1});
+    if(now.phase!==p.phase&&now.phase){if(now.phase==='reveal')Sound.play('boss');else if(now.phase==='quiz')Sound.play('page');else if(now.phase==='speech'||now.phase==='death')Sound.play('speak',{rate:.75,delay:.1});}
+    if(now.procession==='laugh'&&p.procession!=='laugh')Sound.play('laugh');
+  }
+
   // ---------------------------------------------------------------- 유닛 카드
   const BUILD_SECONDS={wood:2.2,coal:2.4,soldier:1.7,warrior:1.7,archer:2.3,crossbow:2.3,shield:2.8,heavyShield:2.8,assault:1.5,darkAssault:1.5,assassin:2,banner:2.5,pirate:2.5};
   const icon=name=>'<img src="'+Art.path('assets/icons/'+name+'.png')+'" alt="">';
@@ -298,8 +330,8 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
   const measure=document.createElement('canvas').getContext('2d'),cards=new Map(),shopBox=q('.unitShop');
   function makeCard(type){
     const slot=document.createElement('div');slot.className='unitSlot';slot.dataset.type=type;
-    slot.innerHTML='<button type="button" class="card" style="background-image:url('+Art.path('assets/ui/card-'+tierOf(type)+'.png')+')"><img class="pt" src="'+portraitOf(type)+'" alt=""><span class="nm"></span><span class="cs">'+costHtml(type)+'</span><span class="lv"></span><span class="pg"><img src="'+Art.path('assets/ui/card-progress.png')+'" alt=""></span><span class="tm"></span></button><span class="cnt">0</span><span class="grip" role="button" tabindex="0" aria-label="카드 위치 옮기기">'+icon('grip')+'</span>';
-    const card={type,slot,button:slot.firstElementChild,count:slot.querySelector('.cnt'),level:slot.querySelector('.lv'),fill:slot.querySelector('.pg'),time:slot.querySelector('.tm'),name:slot.querySelector('.nm'),last:{}};
+    slot.innerHTML='<button type="button" class="card" style="background-image:url('+Art.path('assets/ui/card-'+tierOf(type)+'.png')+')"><span class="niche"><img class="pt" src="'+portraitOf(type)+'" alt=""><img class="mound" src="'+Art.path('assets/ui/card-mound.png')+'" alt=""></span><span class="nm"></span><span class="cs">'+costHtml(type)+'</span><span class="lv"></span><span class="tm"></span></button><span class="cnt">0</span><span class="grip" role="button" tabindex="0" aria-label="카드 위치 옮기기">'+icon('grip')+'</span>';
+    const card={type,slot,button:slot.firstElementChild,count:slot.querySelector('.cnt'),level:slot.querySelector('.lv'),portrait:slot.querySelector('.pt'),time:slot.querySelector('.tm'),name:slot.querySelector('.nm'),last:{}};
     card.name.textContent=cardName(type);measure.font='10px Galmuri9';const wide=measure.measureText(cardName(type)).width-cardName(type).length*.4;if(wide>64)card.name.style.transform='scaleX('+(64/wide).toFixed(3)+')';card.button.setAttribute('aria-label',UNIT_NAMES[type]||cardName(type));
     card.button.addEventListener('click',()=>buy(type));bindCardDrag(slot.querySelector('.grip'),slot,shopBox);return card;
   }
@@ -317,7 +349,8 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
       const ex=isEx(type),used=ex&&((S.used[type]||0)>0||left>0),capped=isUnique(type)&&n+(left>0?1:0)>=2,poor=S.wood<COSTS[type][0]||S.coal<COSTS[type][1]||type==='cat'&&profile.gold<1;
       set('n',n,v=>{c.count.textContent=v;});set('off',S.over||S.pause||full&&left<=0||used||capped||left>0,v=>{c.button.disabled=v;});set('poor',poor,v=>c.button.classList.toggle('poor',v));set('busy',left>0,v=>c.button.classList.toggle('busy',v));
       set('lv',RARE[type]?({epic:'에픽',legendary:'전설',ex:'EX'}[RARE[type].tier]||''):type==='wood'||type==='coal'?'일꾼':'Lv.'+(profile.level[type]||1)+' '+Math.floor(profile.xp[type]||0)+'%',v=>{c.level.textContent=v;});
-      set('fill',left>0?Math.round(60*(1-left/total)):0,v=>{c.fill.style.width=v+'px';});set('time',left>0?left.toFixed(1)+'초':used?'출전함':capped?'최대':total.toFixed(1)+'초',v=>{c.time.textContent=v;});
+      // 생산 중에는 무덤에서 올라오는 모습으로 진행도를 보여 줍니다.
+      set('rise',left>0?Math.max(1,Math.round(36*left/total)):0,v=>{c.portrait.style.transform=v?'translateY('+v+'px)':'';});set('time',left>0?left.toFixed(1)+'초':used?'출전함':capped?'최대':total.toFixed(1)+'초',v=>{c.time.textContent=v;});
     }
   }
   function bindCardDrag(handle,slot,shop){
@@ -336,21 +369,21 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
   function setIcon(id,name){if(uiLast[id]!==name){uiLast[id]=name;q(id+' img').src=Art.path('assets/icons/'+name+'.png');}}
   function setGauge(id,p,width){const w=Math.round(width*Math.max(0,Math.min(1,p||0)));if(uiLast[id]!==w){uiLast[id]=w;q(id).style.width=w+'px';}}
   function bossTitle(){return S.desert?desertName():stageNo===50?'숲의 파수꾼 로빈 훗':stageNo===40?'용병단 · '+S.enemies.filter(e=>MERCENARIES[e.type]&&e.h>0).length+' / 4명':stageNo===30?'테넨제국의 천재소년 필':stageNo===20?'프렌의 수호마법사 셀리네':'원정대장 프라함';}
-  function updateUI(){
+  function updateUI(){Sound.setMuted(muted);
     setIcon('#soundBtn',muted?'sound-off':'sound-on');if(!S)return;updateGoldUI();setIcon('#pauseBtn',S.pause?'play':'pause');
     q('#cameraControls').classList.toggle('hidden',worldWidth()===800||S.over||!cameraReady());q('#pauseActions').classList.toggle('hidden',!S.pause||S.over);
     setText('#woodText',String(Math.floor(S.wood)));setText('#coalText',String(Math.floor(S.coal)));setText('#popText',pop()+'/'+S.cap);
     setText('#timerText',Math.floor(S.time/60)+':'+String(Math.floor(S.time%60)).padStart(2,'0'));
-    setText('#playerHp',Math.ceil(S.ph)+' / '+Math.ceil(S.pm));setGauge('#playerGauge',S.ph/S.pm,174);
+    setText('#playerHp',Math.ceil(S.ph)+' / '+Math.ceil(S.pm));setGauge('#playerGauge',S.ph/S.pm,178);
     q('#enemyBox').classList.toggle('hidden',!!S.bossStage);q('#bossBanner').classList.toggle('hidden',!S.bossStage);
-    if(S.bossStage){setText('#bossName',bossTitle());setText('#bossHp',Math.ceil(S.eh)+' / '+Math.ceil(S.em));setGauge('#bossGauge',S.eh/S.em,314);}
-    else{setText('#enemyHp',Math.ceil(S.eh)+' / '+Math.ceil(S.em));setGauge('#enemyGauge',S.eh/S.em,174);}
+    if(S.bossStage){setText('#bossName',bossTitle());setText('#bossHp',Math.ceil(S.eh)+' / '+Math.ceil(S.em));setGauge('#bossGauge',S.eh/S.em,308);}
+    else{setText('#enemyHp',Math.ceil(S.eh)+' / '+Math.ceil(S.em));setGauge('#enemyGauge',S.eh/S.em,178);}
     if(S.result)q('#resultOverlay').dataset.outcome=S.result.win?'win':'lose';
   }
   let noticeTimer=0;
   function msg(t){const n=q('#notice');n.textContent=t;n.classList.remove('quiet');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.classList.add('quiet'),3200);}
   function updateGoldUI(){ensureGold();setText('#goldText',String(profile.gold));for(const key of Object.keys(POTIONS)){const b=q('#usePotion'+key);b.disabled=!S||S.over||S.pause||profile.potions[key]<=0;b.setAttribute('aria-pressed',S?.selectedPotion===key?'true':'false');setText('#potionCount'+key,String(profile.potions[key]));}}
-  function setPause(on){if(!S||S.over)return;S.pause=on;updateUI();}
+  function setPause(on){if(!S||S.over)return;if(S.pause!==on)Sound.ui(on?'pause':'resume');S.pause=on;updateUI();}
 
   // ---------------------------------------------------------------- 편성과 다시 플레이
   function renderLoadout(){
@@ -378,21 +411,26 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
 
   // ---------------------------------------------------------------- 버튼과 단축키
   function openNewGame(){if(S||profile.clearedStages?.length)q('#newGameModal').classList.remove('hidden');else newGame();}
-  function newGame(){q('#newGameModal').classList.add('hidden');initAudio();profile=freshProfile();replayStage=0;tone(330,.07);startStage(1);beginChapterStory(true);}
+  // 예전 기록이 8-10을 넘어 있으면 8-10 클리어 상태로 되돌립니다.
+  function endAtLastStage(){
+    profile.clearedStages=(profile.clearedStages||[]).filter(n=>n<=LAST_STAGE);if((profile.frontierResult?.stage||0)>LAST_STAGE)delete profile.frontierResult;if(stageNo<=LAST_STAGE)return;
+    if(!allCleared())profile.clearedStages.push(LAST_STAGE);profile.endingSeen=false;stageNo=LAST_STAGE;S.over=true;S.pause=false;S.isReplay=false;S.bossStage=true;S.enemies=[];S.units=[];S.effects=[];S.bossIntro=null;S.cameraX=800;S.unlockQueue=[];S.d=stageData(LAST_STAGE);S.result={win:true,title:'STAGE CLEAR',desc:'8-10까지 모두 돌파했습니다.',xp:''};
+  }
+  function newGame(){q('#newGameModal').classList.add('hidden');initAudio();profile=freshProfile();replayStage=0;startStage(1);beginChapterStory(true);}
   q('#gameStart').addEventListener('click',openNewGame);q('#newGameYes').addEventListener('click',newGame);q('#newGameNo').addEventListener('click',()=>q('#newGameModal').classList.add('hidden'));
-  function setMuted(v){muted=v;q('#soundSetting').checked=!muted;if(!muted){initAudio();tone(500,.05);}updateUI();save();}
+  function setMuted(v){muted=v;q('#soundSetting').checked=!muted;Sound.setMuted(muted);if(!muted)initAudio();updateUI();save();}
   q('#soundBtn').addEventListener('click',()=>setMuted(!muted));q('#soundSetting').addEventListener('change',()=>setMuted(!q('#soundSetting').checked));
   q('#pauseBtn').addEventListener('click',()=>setPause(!S?.pause));q('#resumeButton').addEventListener('click',()=>setPause(false));
   q('#resultMain').addEventListener('click',goMain);q('#mainBtn').addEventListener('click',goMain);q('#pauseMain').addEventListener('click',goMain);q('#continueBtn').addEventListener('click',resume);
   q('#resultRetry').addEventListener('click',()=>{if(commitLoadout())startStage(stageNo);});
-  q('#resultNext').addEventListener('click',()=>{if(!q('#resultNext').disabled&&commitLoadout())startStage(S.isReplay||!S.result?.win?Math.max(0,...(profile.clearedStages||[]))+1:stageNo+1);});
-  q('#settingsBtn').addEventListener('click',()=>{q('#mainNotice').textContent='진행 상황은 자동으로 저장됩니다.';q('#settingsPanel').classList.remove('hidden');});q('#settingsClose').addEventListener('click',()=>q('#settingsPanel').classList.add('hidden'));
+  q('#resultNext').addEventListener('click',()=>{if(q('#resultNext').disabled)return;if(allCleared()){Sound.ui('open');showEnding();return;}if(commitLoadout())startStage(S.isReplay||!S.result?.win?frontierStage():stageNo+1);});
+  q('#settingsBtn').addEventListener('click',()=>{Sound.ui('open');q('#mainNotice').textContent='진행 상황은 자동으로 저장됩니다.';q('#settingsPanel').classList.remove('hidden');});q('#settingsClose').addEventListener('click',()=>Sound.ui('close')&&0||q('#settingsPanel').classList.add('hidden'));
   q('#exitBtn').addEventListener('click',()=>{save();q('#mainNotice').textContent='저장했습니다. 이 창을 닫으면 게임이 끝납니다.';q('#settingsPanel').classList.remove('hidden');window.close();});
   q('#chapterStory').addEventListener('click',()=>{if(chapterStory&&chapterStory.age>.5)chapterStory.remaining=0;});
   document.addEventListener('keydown',e=>{
     if(e.repeat||e.target.tagName==='INPUT')return;
     if(chapterStory&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){if(chapterStory.age>.5)chapterStory.remaining=0;e.preventDefault();return;}
-    if(e.key==='Escape'){if(!q('#newGameModal').classList.contains('hidden')){q('#newGameModal').classList.add('hidden');return;}if(!q('#settingsPanel').classList.contains('hidden')){q('#settingsPanel').classList.add('hidden');return;}if(shopOpen){closeGoldShop();return;}}
+    if(e.key==='Escape'){if(!q('#newGameModal').classList.contains('hidden')){q('#newGameModal').classList.add('hidden');return;}if(!q('#settingsPanel').classList.contains('hidden')){q('#settingsPanel').classList.add('hidden');return;}if(shopOpen){closeGoldShop();return;}if(!q('#endingScreen').classList.contains('hidden')){closeEnding();return;}}
     if(onMain||!S||S.over)return;
     if(e.key==='Escape'||e.key==='p'||e.key==='P'){setPause(!S.pause);e.preventDefault();}
     else if(!S.pause&&/^[0-9]$/.test(e.key)){const type=visibleTypes()[e.key==='0'?9:Number(e.key)-1];if(type)buy(type);}
@@ -401,26 +439,32 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
 
   function chapterName(n){const names=['새벽 평원','황혼의 전장','달빛 황야','가을 평원','겨울 설원','사막 유적','사막 유적','사막 유적','심해 동굴','요새 성벽 앞','숲속 지대','벚꽃 고원','빛의 성역','화산 지대','습지 늪지대'];const i=Math.floor((n-1)/10);return '제'+(i+1)+'장 · '+(names[i]||names[8+(i-8)%7]);}
   const names={1:'죽은 자의 행진',2:'검은 숲',3:'잿빛 탄광',4:'휴먼 초소',5:'왕국 외곽'};
-  const BOSS_STATS={hp:1400,d:90,r:45,v:12,a:1.8,def:5};
+  const DESERT_STATS={sphinx:{hp:6500,d:150,a:1.2,r:50,v:20,def:8},anubis:{hp:7500,d:260,a:2,r:180,v:30,def:5},pharaoh:{hp:12000,d:20,a:1.5,r:200,v:15,def:0},pyramid:{hp:8000,d:0,a:999,r:0,v:0,def:0}};
+  const BOSS_STATS={hp:1100,d:70,r:45,v:12,a:1.8,def:5};
+  // 8-10이 마지막 스테이지입니다. 각 장의 마지막(1-10, 2-10 … 8-10)이 보스 스테이지입니다.
+  const LAST_STAGE=80,BOSS_FIRST_GOLD=10;
+  const isBossStage=n=>n%10===0,allCleared=()=>(profile.clearedStages||[]).includes(LAST_STAGE);
+  const frontierStage=()=>Math.min(LAST_STAGE,Math.max(0,...(profile.clearedStages||[]))+1);
+  function nextLabel(){return allCleared()?'엔딩 보기':S.isReplay||!S.result?.win?frontierLabel():isBossStage(stageNo)?stageLabel(stageNo+1)+' 스테이지로':'다음 스테이지';}
   function stageLabel(n){return (Math.floor((n-1)/10)+1)+'-'+((n-1)%10+1);}
   function stageData(n){const progress=Math.sqrt(Math.max(0,n-1));return{hp:450*.85*(1+.20*progress+.008*Math.max(0,n-1)),player:600,spawn:Math.max(3.5,4.6/(1+.035*progress)),enemyCap:6+Math.min(4,Math.floor(progress)),name:chapterName(n)+(n===8?' · 견습기사 아이작':n===10?' · 원정대장 프라함':n===20?' · 수호마법사 셀리네':n===30?' · 천재소년 필':n===40?' · 용병단과의 결전':n===50?' · 로빈 훗':n===60?' · 스핑크스':n===70?' · 아누비스':n===80?' · 파라오':' · '+((n-1)%10+1)+'번째 전선')}}
-  function levelCheck(t){profile.xp[t]??=0;profile.level[t]??=1;while(profile.xp[t]>=100){profile.xp[t]-=100;profile.level[t]++;const next=t==='soldier'?'warrior':t==='archer'?'crossbow':t==='shield'?'heavyShield':t==='assault'?'darkAssault':t==='dog'?'cerberus':t==='crossbow'?'javelin':null;if(next&&profile.level[t]>=(t==='crossbow'?15:t==='dog'||t==='shield'||t==='assault'?7:10)){profile[t==='dog'?'cerberusUnlocked':t==='crossbow'?'javelinUnlocked':t==='soldier'?'evolved':t==='shield'?'shieldEvolved':t==='assault'?'darkUnlocked':'archerEvolved']=true;profile.level[next]=1;profile.xp[next]=0;profile.xp[t]=0;if(t==='dog'||t==='crossbow')evolveField(t,next);break;}}}
+  function levelCheck(t){profile.xp[t]??=0;profile.level[t]??=1;while(profile.xp[t]>=100){profile.xp[t]-=100;profile.level[t]++;Sound.play('levelup',{delay:2.3,vol:.8});const next=t==='soldier'?'warrior':t==='archer'?'crossbow':t==='shield'?'heavyShield':t==='assault'?'darkAssault':t==='dog'?'cerberus':t==='crossbow'?'javelin':null;if(next&&profile.level[t]>=(t==='crossbow'?15:t==='dog'||t==='shield'||t==='assault'?7:10)){profile[t==='dog'?'cerberusUnlocked':t==='crossbow'?'javelinUnlocked':t==='soldier'?'evolved':t==='shield'?'shieldEvolved':t==='assault'?'darkUnlocked':'archerEvolved']=true;profile.level[next]=1;profile.xp[next]=0;profile.xp[t]=0;if(t==='dog'||t==='crossbow')evolveField(t,next);break;}}}
   function stats(type){if(type==='cursedHand')return {...NEW_UNITS.cursedHand};
     if(RARE[type])return {...RARE[type]};
-    const b=NEW_UNITS[type]|| (type==='pirate'?{hp:100,d:25,r:110,v:30,a:2,def:1}:type==='darkAssault'?{hp:160,d:22,r:27,v:55,a:.25,def:1}:type==='banner'?{hp:55,d:0,r:120,v:14.5,a:1,def:0}:type==='heavyShield'?{hp:400,d:0,r:30,v:14*.7,a:1,def:10}:type==='assassin'?{hp:55,d:45,r:30,v:87,a:.7/2.5,def:0}:type==='assault'?{hp:110,d:15,r:27,v:29*1.7,a:.7/2,def:0}:type==='shield'?{hp:225,d:0,r:30,v:14,a:1,def:10}:type==='crossbow'?{hp:116.96,d:38,r:181.25,v:16.5,a:1.02,def:0}:type==='soldier'?{hp:110,d:18,r:30,v:29,a:.7,def:4}:type==='warrior'?{hp:189.2,d:36,r:36,v:29,a:.7,def:3}:{hp:68,d:17,r:145,v:22,a:1.02,def:0});
+    const b=NEW_UNITS[type]|| (type==='pirate'?{hp:130,d:40,r:130,v:30,a:1.8,def:1}:type==='darkAssault'?{hp:260,d:26,r:27,v:55,a:.25,def:2}:type==='banner'?{hp:55,d:0,r:120,v:14.5,a:1,def:0}:type==='heavyShield'?{hp:400,d:0,r:30,v:14*.7,a:1,def:10}:type==='assassin'?{hp:90,d:45,r:30,v:87,a:.7/2.5,def:0}:type==='assault'?{hp:150,d:16,r:27,v:29*1.7,a:.7/2,def:1}:type==='shield'?{hp:225,d:0,r:30,v:14,a:1,def:10}:type==='crossbow'?{hp:115,d:32,r:181.25,v:16.5,a:1.05,def:0}:type==='soldier'?{hp:110,d:18,r:30,v:29,a:.7,def:4}:type==='warrior'?{hp:189.2,d:36,r:36,v:29,a:.7,def:3}:{hp:68,d:17,r:145,v:22,a:1.02,def:0});
     const m=1+Math.max(0,(profile.level[type]||1)-1)*.01; // Add 1% of base HP/damage per level.
     return {...b,hp:b.hp*m,d:b.d*m};
   }
   function mkWorker(type,i){return{type,x:171.5,y:GROUND,phase:'out',wait:0,v:38+(i%3)*2,carry:false,anim:0}}
-  function startStage(n){unlockAdvanced();for(const key of Object.keys(NEW_UNITS)){profile.level[key]??=1;profile.xp[key]??=0;}
+  function startStage(n){n=Math.max(1,Math.min(LAST_STAGE,n));unlockAdvanced();for(const key of Object.keys(NEW_UNITS)){profile.level[key]??=1;profile.xp[key]??=0;}
     ensureGold();shopOpen=false;q('#goldShop').classList.add('hidden');
-    q('#unlockModal').classList.add('hidden');normalizeLoadout();onMain=false;syncMusic();q('#settingsPanel').classList.add('hidden');stageNo=n; const d=stageData(n);
+    q('#unlockModal').classList.add('hidden');normalizeLoadout();onMain=false;syncMusic();Sound.play('start',{vol:.8});heard={};q('#settingsPanel').classList.add('hidden');stageNo=n; const d=stageData(n);
     S={philSpawned:false,isReplay:(profile.clearedStages||[]).includes(n),cameraX:[40,50,60,70,80].includes(n)?800:0,mercenaryBattle:n===40,bossStage:n===10||n===20||n===40||n===50,bossWakeAt:n===20?20:15,wood:260,coal:n>=3?50:0,souls:0,totalDefeated:0,cap:16+profile.populationBuys*2,ph:d.player+profile.castleBonus,pm:d.player+profile.castleBonus,eh:d.hp,em:d.hp,time:0,pause:false,over:false,spawn:n===20?d.spawn*2:2,
-      workers:[mkWorker('wood',0)],units:[],enemies:[],effects:[],activity:emptyActivity(),corpses:[],build:{wood:0,coal:0,soldier:0,archer:0,warrior:0,crossbow:0,shield:0,assault:0,heavyShield:0,assassin:0,banner:0,darkAssault:0,pirate:0},used:{soldier:0,archer:0,warrior:0,crossbow:0,shield:0,assault:0,heavyShield:0,assassin:0,banner:0,darkAssault:0,pirate:0},kills:{soldier:0,archer:0,warrior:0,crossbow:0,shield:0,assault:0,heavyShield:0,assassin:0,banner:0,darkAssault:0,pirate:0},d};
+      _clearedAt:0,workers:[mkWorker('wood',0)],units:[],enemies:[],effects:[],activity:emptyActivity(),corpses:[],build:{wood:0,coal:0,soldier:0,archer:0,warrior:0,crossbow:0,shield:0,assault:0,heavyShield:0,assassin:0,banner:0,darkAssault:0,pirate:0},used:{soldier:0,archer:0,warrior:0,crossbow:0,shield:0,assault:0,heavyShield:0,assassin:0,banner:0,darkAssault:0,pirate:0},kills:{soldier:0,archer:0,warrior:0,crossbow:0,shield:0,assault:0,heavyShield:0,assassin:0,banner:0,darkAssault:0,pirate:0},d};
     for(const key of [...Object.keys(RARE),...Object.keys(NEW_UNITS)]){S.build[key]=0;S.used[key]=0;S.kills[key]=0;}
-    if(S.bossStage){const b=n===20?{hp:1500,d:55,r:180,v:8,a:1.5,def:0}:BOSS_STATS;S.enemies=[{type:n===20?'seline':'knight',x:650,y:GROUND,h:b.hp,m:b.hp,d:b.d,r:b.r,v:b.v,a:b.a,def:b.def,cd:.1,anim:0,attack:0}];S.eh=b.hp;S.em=b.hp;}
+    if(S.bossStage){const b=n===20?{hp:1200,d:45,r:180,v:8,a:1.5,def:0}:BOSS_STATS;S.enemies=[{type:n===20?'seline':'knight',x:650,y:GROUND,h:b.hp,m:b.hp,d:b.d,r:b.r,v:b.v,a:b.a,def:b.def,cd:.1,anim:0,attack:0}];S.eh=b.hp;S.em=b.hp;}
     if(n===40){S.enemies=['parhan','shane','rifren','kon'].map((type,i)=>{const b=MERCENARIES[type];return {type,x:[1210,1300,1390,1470][i],y:GROUND,h:b.hp,m:b.hp,d:b.d,r:b.r,v:b.v,a:b.a,def:b.def,cd:.1,anim:0,attack:0,stationary:true};});S.eh=S.em=9000;S.spawn=999999;}
-    if(n===50){S.enemies=[{type:'robinHut',x:1500,y:GROUND,h:8000,m:8000,d:0,v:0,a:99,r:0,def:0},{type:'robin',x:1380,y:GROUND,h:3500,m:3500,d:200,a:1,r:200,v:50,def:3,cd:0,anim:0,attack:0}];S.eh=S.em=3500;S.spawn=999999;beginBossIntro('robin','숲의 파수꾼 로빈 훗','정의의 이름으로!');S.bossIntro.until=S.bossIntro.speechUntil;}
+    if(n===50){S.enemies=[{type:'robinHut',x:1500,y:GROUND,h:8000,m:8000,d:0,v:0,a:99,r:0,def:0},{type:'robin',x:1380,y:GROUND,h:2700,m:2700,d:160,a:1,r:200,v:50,def:3,cd:0,anim:0,attack:0}];S.eh=S.em=2700;S.spawn=999999;beginBossIntro('robin','숲의 파수꾼 로빈 훗','정의의 이름으로!');S.bossIntro.until=S.bossIntro.speechUntil;}
     initDesert(n);
     if(n===10||n===20){S.bossWakeAt=6;beginBossIntro(n===10?'knight':'seline',n===10?'원정대장 프라함':'수호마법사 셀리네',n===10?'하찮은 스켈레톤들이 판을 치는구나..':'이 곳만은 제가 지켜내겠어요!');}
     UI.main.classList.add('hidden'); UI.game.classList.remove('hidden'); UI.overlay.classList.add('hidden');
@@ -428,9 +472,11 @@ Object.assign(NEW_UNITS,{"greatWarrior": {"name": "스켈레톤대전사", "tier
     msg(stageLabel(n)+' 전투 시작! 일꾼으로 자원을 모으고 유닛을 뽑으세요.'); last=performance.now(); updateUI(); save();
   }
   function pop(){return S.workers.length+S.units.length+Object.values(S.build).filter(v=>v>0).length}
+  for(const [k,v] of Object.entries({"cat": {"d": 140, "hp": 250}, "ailey": {"hp": 200, "d": 35}, "fallen_kon": {"d": 70, "a": 0.95}, "hero": {"hp": 650, "d": 60}, "darkKnight": {"hp": 900, "d": 50}, "goblin": {"hp": 320, "d": 26}, "fallenIsaac": {"hp": 900, "d": 100, "a": 1.3}, "fallenFraham": {"hp": 1500, "d": 120, "v": 20, "a": 1.5}, "fallenSeline": {"hp": 1300, "d": 70}, "fallenPhil": {"hp": 900}, "fallen_shane": {"hp": 1600, "v": 30, "d": 170}, "boneDragon": {"hp": 1200}}))Object.assign(RARE[k],v);for(const [k,v] of Object.entries({"greatWarrior": {"hp": 320, "d": 70, "a": 1.2}, "javelin": {"hp": 140, "d": 66, "a": 1.35}, "shieldKnight": {"hp": 560}, "captain": {"hp": 200}, "fallen_grunt": {"hp": 220, "d": 30, "def": 2}, "fallen_heavy": {"hp": 300, "d": 75, "v": 20, "def": 2}, "fallen_cavalry": {"hp": 380, "d": 55, "def": 3}, "fallen_apprentice": {"hp": 800, "d": 85, "def": 5}, "fallen_egyptian": {"hp": 330, "d": 38, "def": 2}, "fallen_archer": {"hp": 110, "d": 26}, "fallen_rifle": {"hp": 100, "d": 28}, "fallen_cannon": {"hp": 190, "d": 42}}))Object.assign(NEW_UNITS[k],v);
   const COSTS={wood:[60,0],coal:[80,0],soldier:[100,0],warrior:[125,25],archer:[75,50],crossbow:[100,75],shield:[125,50],heavyShield:[150,100],assault:[75,75],assassin:[50,250],banner:[100,100],darkAssault:[125,125],pirate:[200,75]};
 Object.assign(COSTS,Object.fromEntries(Object.entries(NEW_UNITS).map(([k,v])=>[k,v.cost])));
 Object.assign(COSTS,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k,v.cost])));
+  Object.assign(COSTS,{"assault": [75, 60], "darkAssault": [125, 90], "assassin": [75, 150], "pirate": [175, 75], "cat": [250, 200], "hero": [300, 225], "darkKnight": [350, 400], "goblin": [150, 75], "fallenIsaac": [300, 150], "fallenFraham": [450, 275], "fallenSeline": [550, 350], "fallenPhil": [1200, 900], "fallen_shane": [450, 250], "boneDragon": [700, 650], "fallenPharaoh": [1400, 1000], "shieldKnight": [225, 140], "fallen_cavalry": [225, 125], "fallen_apprentice": [275, 150], "fallen_egyptian": [150, 70]});
   function afford(type){if(isEx(type)&&((S.used[type]||0)>0||(S.build[type]||0)>0))return false;const cost=COSTS[type];if(!cost)return false;if(isUnique(type)&&(S.units.filter(u=>u.type===type&&u.h>0).length+Number((S.build[type]||0)>0)>=2))return false;if(!['wood','coal'].includes(type)&&(!availableUnits().includes(type)||!profile.loadout?.includes(type)))return false;return S.wood>=cost[0]&&S.coal>=cost[1]&&(type!=='cat'||profile.gold>=1);}
   function buy(type){
     if(!S||onMain||S.pause||S.over)return;
@@ -439,16 +485,16 @@ Object.assign(COSTS,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k,v.co
     if(type==='warrior'&&!profile.evolved)return;
     if(type==='archer'&&!profile.archerUnlocked){msg('스켈레톤궁수는 1-2 클리어 후 해금됩니다.');return}
     if(S.build[type]>0)return;
-    if(pop()>=S.cap){msg('인구 제한에 도달했습니다.');return}
-    if(!afford(type)){msg('자원이 부족합니다.');return}
+    if(pop()>=S.cap){Sound.ui('deny');msg('인구 제한에 도달했습니다.');return}
+    if(!afford(type)){Sound.ui('deny');msg('자원이 부족합니다.');return}
     if(type==='cat')profile.gold--;S.wood-=COSTS[type][0];S.coal-=COSTS[type][1];
     S.build[type]={wood:2.2,coal:2.4,soldier:1.7,archer:2.3,warrior:1.7,crossbow:2.3,shield:2.8,assault:1.5,heavyShield:2.8,assassin:2,banner:2.5,darkAssault:1.5,pirate:2.5}[type]||2.5; sfx('buy'); msg('생산을 시작했습니다.');
   }
   function finishBuild(type){if(isEx(type)&&(S.used[type]||0)>0)return;
-    if(type==='wood')S.workers.push(mkWorker('wood',S.workers.length));
-    else if(type==='coal')S.workers.push(mkWorker('coal',S.workers.length));
+    if(type==='wood'){S.workers.push(mkWorker('wood',S.workers.length));battleSound('spawn',CASTLE_X,.6);}
+    else if(type==='coal'){S.workers.push(mkWorker('coal',S.workers.length));battleSound('spawn',CASTLE_X,.6);}
     else{
-      const st=stats(type); S.units.push({type,stealthed:['assassin','invisibleSkeleton','cursedHand','fallen_humanAssassin'].includes(type),facing:1,x:250,y:GROUND,anim:0,attack:0,def:st.def,h:st.hp,m:st.hp,d:st.d,r:st.r,v:st.v,a:st.a,cd:.1}); S.used[type]++;
+      battleSound(RARE[type]?'spawn_big':'spawn',CASTLE_X,1);if(CALL_SOUND[type])battleSound(CALL_SOUND[type],CASTLE_X,.8,{delay:.15});const st=stats(type); S.units.push({type,stealthed:['assassin','invisibleSkeleton','cursedHand','fallen_humanAssassin'].includes(type),facing:1,x:250,y:GROUND,anim:0,attack:0,def:st.def,h:st.hp,m:st.hp,d:st.d,r:st.r,v:st.v,a:st.a,cd:.1}); S.used[type]++;
       applySpawnPotion(S.units[S.units.length-1]);const newest=S.units[S.units.length-1];if(type==='fallenSeline'||type==='fallenFraham')newest.wakeAt=S.time+(type==='fallenSeline'?20:15);if(type==='fallenPhil'){newest.phase=1;alliedBurst(newest,200,300);} const spawned=S.units[S.units.length-1];msg(UNIT_NAMES[type]+' 출전!'+(spawned.potion?' · '+POTIONS[spawned.potion].name+' 적용 완료':''));
     }
   }
@@ -465,15 +511,15 @@ Object.assign(COSTS,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k,v.co
       }
     }
   }
-  function enemyStats(type,n=stageNo){if(type==='egyptian')return {hp:200,d:20,a:1,v:30,r:28,def:0};if(type==='humanAssassin')return {hp:150,d:40,a:.9,v:58,r:35,def:0};if(type==='balloon')return {hp:390,d:25,a:1.05,v:23,r:160,def:15};if(type==='scout')return {hp:80,d:0,a:1,v:40,r:0,def:1};
-    if(type==='apprentice')return {hp:450,d:45,r:30,v:25,a:1.5,def:3};if(type==='rifle')return {hp:70,d:28,v:22,r:200,def:0,a:1.1};if(type==='cannon')return {hp:140,d:35,v:18,r:140,def:0,a:2};
-    const m=1; // Enemy unit stats remain fixed at every stage.
-    const base={cavalry:{hp:82*2,d:12*3,r:35,v:24*1.5,a:.85},grunt:{hp:82,d:12,r:28,v:24,a:.85},archer:{hp:65,d:14,r:125,v:19,a:1.1},heavy:{hp:82*1.2,d:12*2.5,r:32,v:24*.5,a:.85/.5/1.2},healer:{hp:82*.75,d:0,r:120,v:24*.8,a:.85*5}}[type];
+  function enemyStats(type,n=stageNo){if(type==='egyptian')return {hp:200,d:20,a:1,v:30,r:28,def:0};if(type==='humanAssassin')return {hp:130,d:34,a:.9,v:58,r:35,def:0};if(type==='balloon')return {hp:300,d:20,a:1.2,v:23,r:160,def:6};if(type==='scout')return {hp:80,d:0,a:1,v:40,r:0,def:1};
+    if(type==='apprentice')return {hp:450,d:45,r:30,v:25,a:1.5,def:3};if(type==='rifle')return {hp:70,d:24,v:22,r:190,def:0,a:1.15};if(type==='cannon')return {hp:130,d:30,v:18,r:140,def:0,a:2.4};
+    const m=1+.06*Math.floor((n-1)/10);
+    const base={cavalry:{hp:82*2,d:12*3,r:35,v:24*1.5,a:.85},grunt:{hp:82,d:12,r:28,v:24,a:.85},archer:{hp:65,d:14,r:125,v:19,a:1.1},heavy:{hp:82*1.5,d:12*2.5,r:32,v:24*.7,a:.85/.5/1.2},healer:{hp:82*.75,d:0,r:120,v:24*.8,a:.85*5}}[type];
     return {...base,hp:base.hp*m*.85*1.25,d:base.d*m*1.25};
   }
   function enemySprite(type){return {egyptian:'egyptian',sphinx:'sphinx',anubis:'anubis',pharaoh:'pharaoh',robin:'robin',laserKai:'laserKai',shane:'shane',kon:'kon',parhan:'parhan',rifren:'rifren',humanAssassin:'humanAssassin',balloon:'balloon',scout:'scout',apprentice:'isaac',phil:'phil',rifle:'rifle',cannon:'cannon',isaac:'isaac',seline:'seline',cavalry:'knight',knight:'knight',archer:'humanArcher',heavy:'heavy',healer:'healer'}[type]||'human';}
   function baseEnemyWeights(n){
-    if(n>=41){const extra=(n>=53?.03:0)+(n>=61?.03:0),m=(.98-extra)/.98;return {grunt:.20*m,apprentice:.02,healer:.10*m,cavalry:.08*m,rifle:.312*m,heavy:.208*m,cannon:.08*m,...(n>=53?{humanAssassin:.03}:{}),...(n>=61?{balloon:.03}:{})};}if(n>=21)return {grunt:n>=26?.22:.30,healer:.10,cavalry:.08,rifle:.312,heavy:.208,...(n>=26?{cannon:.08}:{})};
+    if(n>=41){const extra=(n>=53?.03:0)+(n>=61?.03:0),m=(.98-extra)/.98;return {grunt:.20*m,apprentice:.02,healer:.10*m,cavalry:.08*m,rifle:.312*m,heavy:.208*m,cannon:.08*m,...(n>=53?{humanAssassin:.03}:{}),...(n>=61?{balloon:.03}:{})};}if(n>=21){const q=Math.min(1,.4+(n-21)*.05);return {grunt:(n>=26?.22:.30)+.312*(1-q),healer:.10,cavalry:.08,rifle:.312*q,heavy:.208,...(n>=26?{cannon:.08}:{})};}
     if(n>=11){const t=Math.min(1,(n-11)/10),grunt=.5-.2*t,healer=.08+.02*t,cavalry=n<15?0:.06+.02*Math.min(1,(n-15)/6),rest=1-grunt-healer-cavalry;return {grunt,healer,cavalry,archer:rest*.6,heavy:rest*.4};}
     const healer=n>=8?.04+(n-8)*(.04/3):0,heavy=n>=5?.08+(n-5)*.012:0,archer=n>=3?.16+(n-3)*.008:0;return {grunt:1-healer-heavy-archer,healer,cavalry:0,archer,heavy};
   }
@@ -495,7 +541,7 @@ Object.assign(COSTS,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k,v.co
       u.stationary=true;u.stillTime=(u.stillTime||0)+dt;
       if(u.cd<=0&&u.stillTime>=.2){
         // One pulse uses the primary recipient's 10% maximum health for all targets.
-        const amount=target.m*.1,center=target.x,radius=120;
+        const amount=Math.min(30,target.m*.14),center=target.x,radius=120;
         for(const e of S.enemies)if(e.h>0&&Math.abs(e.x-center)<=radius)e.h=Math.min(e.m,e.h+amount);
         for(const v of S.units)if(v.h>0&&S.time>=(v.invincibleUntil||0)&&Math.abs(v.x-center)<=radius){if(v.type==='fallenSeline'&&S.time<(v.barrierUntil||0)){v.blockUntil=S.time+.4;continue;}const damage=Math.min(v.h,amount);v.h-=damage;if(v.type==='fallenSeline'&&v.h>0&&Math.random()<.2){v.barrierStart=S.time;v.barrierUntil=S.time+1.5;}rareHitReaction(v,damage);S.activity[v.type].taken+=damage;v.guard=.3;}
         S.effects.push({kind:'holy',x:center,radius,amount,life:1});u.cd=u.a;u.attack=.8;
@@ -520,7 +566,7 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
     if((target&&dist<=range)||castle){if(u.cd>0)return;u.attackCount=(u.attackCount||0)+1;u.cd=u.a;u.attack=u.a;const raw=u.d*(wave?2:1),center=target&&dist<=range?target.x:232;
       for(const v of S.units){if(v.h<=0||Math.abs(v.x-center)>(wave?65:38)||Math.abs(v.x-u.x)>range+38)continue;const before=v.h,damage=Math.min(before,Math.max(1,raw-(v.def||0)));hurtSkeleton(v,raw);}
       if(castle&&Math.abs(center-232)<=(wave?65:38))S.ph-=raw;
-      if(wave)S.effects.push({kind:'slash',x:u.x,wave:true,life:1});sfx('sword');return;
+      if(wave)S.effects.push({kind:'slash',x:u.x,wave:true,life:1});return;
     }
     if(u.attack<=0)u.x-=u.v*dt;
   }
@@ -528,7 +574,7 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
   function hitMark(u,damage){if(damage<=0||S.time<(u.markAt||0))return;u.markAt=S.time+.16;u.flashUntil=S.time+.06;if(['pyramid','robinHut'].includes(u.type))return;S.effects.push({kind:'hit',x:u.x+(Math.random()*14-7),y:GROUND+(u.lane||0)-airOf(u)-heightOf(u)*(.4+Math.random()*.25),life:.2});}
   function shake(time=.18){S.shakeUntil=Math.max(S.shakeUntil||0,S.time+time);}
   // 화살은 활을 떠나 날아가 맞는 순간에 피해를 줍니다.
-  function shootArrow(u,side,target,base,damage,sprite='arrow'){const dir=side==='player'?1:-1,to=target?target.x:base,d=Math.abs(to-u.x);S.effects.push({kind:'balloonArrow',sprite,arc:Math.min(16,d*.08),owner:u,side,from:u.x+dir*14,fromY:GROUND+laneOf(u)-33,to,toY:GROUND-(target&&isAir(target)?150:30),target,age:0,flight:Math.max(.1,d/520),life:3,damage,hit:false});sfx('arrow');}
+  function shootArrow(u,side,target,base,damage,sprite='arrow'){const dir=side==='player'?1:-1,to=target?target.x:base,d=Math.abs(to-u.x);S.effects.push({kind:'balloonArrow',sprite,arc:Math.min(16,d*.08),owner:u,side,from:u.x+dir*14,fromY:GROUND+laneOf(u)-33,to,toY:GROUND-(target&&isAir(target)?150:30),target,age:0,flight:Math.max(.1,d/520),life:3,damage,hit:false});}
   function hurtSkeleton(v,raw){if(v.h<=0||isSheltered(v)||S.time<(v.invincibleUntil||0))return;if(v.type==='fallenSeline'&&S.time<(v.barrierUntil||0)){v.blockUntil=S.time+.4;return;}const reduction=S.time<(v.guardUntil||0)?['fallenIsaac','fallen_apprentice'].includes(v.type)?.2:v.type==='fallen_grunt'?.1:1:1;const damage=Math.min(v.h,Math.max(1,raw-(v.def||0))*reduction);v.h-=damage;hitMark(v,damage);if(v.type==='fallenSeline'&&v.h>0&&Math.random()<.2){v.barrierStart=S.time;v.barrierUntil=S.time+1.5;}rareHitReaction(v,damage);v.guard=.3;S.activity[v.type].taken+=damage;S.activity[v.type].blocked+=Math.max(0,Math.min(raw-damage,v.def||0));}
   function selineTick(u,dt){
     u.anim=(u.anim||0)+dt;u.attack=Math.max(0,(u.attack||0)-dt);u.cd=Math.max(0,(u.cd||0)-dt*(u.buff?1.2:1));u.stationary=true;
@@ -538,12 +584,12 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
     const earth=(u.shots||0)>=6,range=earth?120:180,[target,dist]=nearest(u,S.units),castle=u.x-232<=range;
     if((target&&dist<=range)||castle){
       if(u.cd>0)return;u.cd=1.5;u.attack=1.5;u.castKind=earth?'earth':'orb';
-      if(earth){for(const v of S.units)if(v.h>0&&v.x<=u.x&&v.x>=u.x-120)hurtSkeleton(v,200);if(castle)S.ph-=200;S.effects.push({kind:'earth',x:u.x-60,life:1.2});u.shots=0;}
-      else{u.shots=(u.shots||0)+1;const victim=target&&dist<=180?target:null;if(victim&&!victim.magicId)victim.magicId=(S.magicSerial=(S.magicSerial||0)+1);S.effects.push({kind:'orb',x:u.x,from:u.x,targetId:victim?.magicId||null,targetX:victim?victim.x:232,castle:!victim,life:2});}return;
+      if(earth){for(const v of S.units)if(v.h>0&&v.x<=u.x&&v.x>=u.x-120)hurtSkeleton(v,150);if(castle)S.ph-=150;S.effects.push({kind:'earth',x:u.x-60,life:1.2});u.shots=0;}
+      else{u.shots=(u.shots||0)+1;const victim=target&&dist<=range?target:null;if(victim&&!victim.magicId)victim.magicId=(S.magicSerial=(S.magicSerial||0)+1);S.effects.push({kind:'orb',x:u.x,from:u.x,targetId:victim?.magicId||null,targetX:victim?victim.x:232,castle:!victim,life:2});}return;
     }
     if(u.attack<=0){u.stationary=false;u.x-=8*dt;}
   }
-  function updateMagic(dt){for(const e of S.effects){if(e.kind!=='orb'||e.life<=0)continue;const victim=e.targetId?S.units.find(v=>v.magicId===e.targetId&&v.h>0):null;if(e.targetId&&!victim){e.life=0;continue;}const targetX=victim?victim.x:232,delta=targetX-e.x,step=260*dt;if(Math.abs(delta)<=step){if(victim)hurtSkeleton(victim,55);else if(e.castle)S.ph-=55;e.life=0;}else e.x+=Math.sign(delta)*step;}}
+  function updateMagic(dt){for(const e of S.effects){if(e.kind!=='orb'||e.life<=0)continue;const victim=e.targetId?S.units.find(v=>v.magicId===e.targetId&&v.h>0):null;if(e.targetId&&!victim){e.life=0;continue;}const targetX=victim?victim.x:232,delta=targetX-e.x,step=260*dt;if(Math.abs(delta)<=step){if(victim)hurtSkeleton(victim,45);else if(e.castle)S.ph-=45;e.life=0;}else e.x+=Math.sign(delta)*step;}}
   function refreshPlayerStats(){if(!S)return;for(const u of S.units){const st=unitStats(u),ratio=u.m>0?Math.max(0,u.h/u.m):1;Object.assign(u,{m:st.hp,h:st.hp*ratio,d:st.d*(u.potion==='red'?1.5:1),r:st.r,v:st.v*(u.potion==='blue'?1.3:1),a:st.a,def:st.def});}}
   function hitEnemy(t,raw,attacker){
     if(S.desert&&S.desert.phase!=='fight')return 0;if(t.h<=0||isSheltered(t)||S.time<(t.invincibleUntil||0))return 0;
@@ -558,19 +604,19 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
     if(u.stealthed){u.facing=1;u.x=Math.min(worldRight(),u.x+speed*dt);if(u.x>=worldRight()){u.stealthed=false;u.facing=-1;}return;}
     u.facing??=-1;if(u.x<=250)u.facing=1;if(u.x>=worldRight())u.facing=-1;
     const dir=u.facing,target=S.enemies.filter(e=>e.h>0&&canTarget(u,e)&&(e.x-u.x)*dir>=0).sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x))[0];
-    if(target&&Math.abs(target.x-u.x)<=u.r){u.stationary=true;if(u.cd<=0){const damage=hitEnemy(target,u.d*(u.buff?1.2:1),u);S.activity.assassin.damage+=damage;if(target.h<=0)S.kills.assassin++;u.cd=u.a;u.attack=u.a;sfx('sword');}return;}
-    if(!S.bossStage&&Math.abs(u.x-enemyBaseX())<=u.r+8){u.stationary=true;if(u.cd<=0){const damage=Math.min(S.eh,u.d*(u.buff?1.2:1));S.eh-=damage;S.activity.assassin.castle+=damage;u.cd=u.a;u.attack=u.a;sfx('sword');}return;}
+    if(target&&Math.abs(target.x-u.x)<=u.r){u.stationary=true;if(u.cd<=0){const damage=hitEnemy(target,u.d*(u.buff?1.2:1),u);S.activity.assassin.damage+=damage;if(target.h<=0)S.kills.assassin++;u.cd=u.a;u.attack=u.a;}return;}
+    if(!S.bossStage&&Math.abs(u.x-enemyBaseX())<=u.r+8){u.stationary=true;if(u.cd<=0){const damage=Math.min(S.eh,u.d*.35*(u.buff?1.2:1));S.eh-=damage;S.activity.assassin.castle+=damage;u.cd=u.a;u.attack=u.a;}return;}
     if(u.attack<=0)u.x=Math.max(250,Math.min(worldRight(),u.x+dir*speed*dt));
   }
   q('#giveUpButton').addEventListener('click',()=>{if(S&&!onMain&&S.pause&&!S.over){S.pause=false;clearStage(false);}});
-  function frontierLabel(){return stageLabel(Math.max(0,...(profile.clearedStages||[]))+1)+' 스테이지';}
-  function returnToFrontier(){const highest=Math.max(0,...(profile.clearedStages||[]));if(!highest){startStage(1);return;}const result=profile.frontierResult?.stage===highest?{...profile.frontierResult.result}:{win:true,title:'STAGE CLEAR',desc:stageLabel(highest)+' 클리어 · 다음 스테이지에 도전하세요.',xp:''};startStage(highest);S.isReplay=false;S.over=true;S.result=result;S.unlockQueue=[];resume();save();}
+  function frontierLabel(){return stageLabel(frontierStage())+' 스테이지';}
+  function returnToFrontier(){const highest=Math.max(0,...(profile.clearedStages||[]));if(!highest){startStage(1);return;}const result=profile.frontierResult?.stage===highest?{...profile.frontierResult.result}:{win:true,title:'STAGE CLEAR',desc:stageLabel(highest)+(highest>=LAST_STAGE?' 클리어 · 모든 스테이지를 돌파했습니다.':' 클리어 · 다음 스테이지에 도전하세요.'),xp:''};startStage(highest);S.isReplay=false;S.over=true;S.result=result;S.unlockQueue=[];resume();save();}
   function pirateTick(u,dt){u.anim=(u.anim||0)+dt;u.cd=Math.max(0,(u.cd||0)-dt*(u.buff?1.2:1));u.attack=Math.max(0,(u.attack||0)-dt);
-    if(u.pendingBomb){u.pendingBomb.delay-=dt;if(u.pendingBomb.delay<=0){S.effects.push({kind:'bomb',from:u.x,x:u.x,to:u.pendingBomb.to,age:0,flight:.7,life:2,damage:u.d*(u.buff?1.2:1)});delete u.pendingBomb;sfx('buy');}return;}
+    if(u.pendingBomb){u.pendingBomb.delay-=dt;if(u.pendingBomb.delay<=0){S.effects.push({kind:'bomb',from:u.x,x:u.x,to:u.pendingBomb.to,age:0,flight:.7,life:2,damage:u.d*(u.buff?1.2:1)});delete u.pendingBomb;}return;}
     if(u.attack>0)return;
     const target=S.enemies.filter(e=>e.h>0&&e.x>=u.x&&enemyVisible(e)).sort((a,b)=>a.x-b.x)[0],distance=target?target.x-u.x:enemyBaseX()-u.x;
-    if(distance>=0&&distance<=110&&(target||!S.bossStage)){if(u.cd<=0){u.pendingBomb={to:target?target.x:enemyBaseX(),delay:.42};u.cd=u.a;u.attack=.7;}return;}u.x+=u.v*(u.buff?1.2:1)*dt;}
-  function enemyVisible(e){return !isHidden(e)||S.time<(e.revealedUntil||0);}
+    if(distance>=0&&distance<=u.r&&(target||!S.bossStage)){if(u.cd<=0){u.pendingBomb={to:target?target.x:enemyBaseX(),delay:.42};u.cd=u.a;u.attack=.7;}return;}u.x+=u.v*(u.buff?1.2:1)*dt;}
+  function enemyVisible(e){return !isHidden(e)||S.time<(e.revealedUntil||0)||e.type==='humanAssassin'&&(e.attack||0)>(e.a||.9)-.35;}
   function isHidden(e){return e.stealthed||e.invisible||['humanAssassin','fallen_humanAssassin','invisibleSkeleton','cursedHand'].includes(e.type);}
   function isAir(e){return ['observer','balloon','fallen_balloon'].includes(e.type);}
   function canTarget(u,e){return !isSheltered(e)&&enemyVisible(e)&&(!isAir(e)||isAir(u)||u.r>=100);}
@@ -587,7 +633,7 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
     if(source==='humanAssassin')u.stealthed=true;
     const [target,dist]=nearest(u,ally?S.enemies:S.units),base=ally?enemyBaseX():232,castle=(!ally||!S.bossStage)&&Math.abs(base-u.x)<=u.r+8;
     if(target&&dist<=u.r||castle){if(u.cd<=0){u.cd=u.a;u.attack=u.a;
-      if(source==='balloon'){for(let archer=0;archer<2;archer++){const victim=target&&dist<=u.r?target:null;S.effects.push({kind:'balloonArrow',owner:u,side,from:u.x+(archer?7:-7),fromY:GROUND-155+(archer?4:0),to:victim?victim.x:base,toY:victim&&isAir(victim)?GROUND-100:GROUND-35,target:victim,age:0,flight:.38,life:.5,damage:u.d*(u.buff?1.2:1),hit:false});}sfx('arrow');}
+      if(source==='balloon'){for(let archer=0;archer<2;archer++){const victim=target&&dist<=u.r?target:null;S.effects.push({kind:'balloonArrow',owner:u,side,from:u.x+(archer?7:-7),fromY:GROUND-155+(archer?4:0),to:victim?victim.x:base,toY:victim&&isAir(victim)?GROUND-100:GROUND-35,target:victim,age:0,flight:.38,life:.5,damage:u.d*(u.buff?1.2:1),hit:false});}}
       else if(target&&dist<=u.r){if(ally){const damage=hitEnemy(target,u.d*(u.buff?1.2:1),u);S.activity[u.type].damage+=damage;if(target.h<=0)S.kills[u.type]++;}else hurtSkeleton(target,u.d);}else if(ally){const damage=Math.min(S.eh,u.d);S.eh-=damage;S.activity[u.type].castle+=damage;}else S.ph-=u.d;
     }return true;}if(u.attack<=0)u.x+=dir*speed*dt;return true;
   }
@@ -595,10 +641,10 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
   function observerTick(u,dt){u.anim=(u.anim||0)+dt;u.attack=Math.max(0,(u.attack||0)-dt);u.cd=Math.max(0,(u.cd||0)-dt*(u.buff?1.2:1));u.facing??=1;u.y=GROUND-78;
     for(const e of S.enemies)if(e.h>0&&Math.abs(e.x-u.x)<=120)e.revealedUntil=S.time+.25;
     const target=S.enemies.filter(e=>e.h>0&&enemyVisible(e)&&Math.abs(e.x-u.x)<=u.r).sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x))[0];
-    if(target&&u.cd<=0){const damage=hitEnemy(target,u.d*(u.buff?1.2:1),u);S.activity.observer.damage+=damage;if(target.h<=0)S.kills.observer++;u.cd=u.a;u.attack=u.a;sfx('sword');}
+    if(target&&u.cd<=0){const damage=hitEnemy(target,u.d*(u.buff?1.2:1),u);S.activity.observer.damage+=damage;if(target.h<=0)S.kills.observer++;u.cd=u.a;u.attack=u.a;}
     if(u.x>=worldRight())u.facing=-1;if(u.x<=22)u.facing=1;u.x=Math.max(22,Math.min(worldRight(),u.x+u.facing*u.v*(u.buff?1.2:1)*dt));
   }
-  function updateBombs(dt){for(const e of [...S.effects]){if(e.kind!=='bomb'||e.life<=0)continue;e.age+=dt;e.x=e.from+(e.to-e.from)*Math.min(1,e.age/e.flight);if(e.age<e.flight)continue;e.life=0;for(const target of S.enemies){if(target.h<=0||Math.abs(target.x-e.to)>80)continue;const before=target.h,damage=hitEnemy(target,e.damage,{x:e.from});S.activity.pirate.damage+=damage;if(before>0&&target.h<=0)S.kills.pirate++;}if(!S.bossStage&&Math.abs(enemyBaseX()-e.to)<=80){const damage=Math.min(S.eh,e.damage);S.eh-=damage;S.activity.pirate.castle+=damage;}S.effects.push({kind:'blast',x:e.to,life:.6});sfx('boom');shake(.14);}}
+  function updateBombs(dt){for(const e of [...S.effects]){if(e.kind!=='bomb'||e.life<=0)continue;e.age+=dt;e.x=e.from+(e.to-e.from)*Math.min(1,e.age/e.flight);if(e.age<e.flight)continue;e.life=0;for(const target of S.enemies){if(target.h<=0||Math.abs(target.x-e.to)>80)continue;const before=target.h,damage=hitEnemy(target,e.damage,{x:e.from});S.activity.pirate.damage+=damage;if(before>0&&target.h<=0)S.kills.pirate++;}if(!S.bossStage&&Math.abs(enemyBaseX()-e.to)<=80){const damage=Math.min(S.eh,e.damage);S.eh-=damage;S.activity.pirate.castle+=damage;}S.effects.push({kind:'blast',x:e.to,life:.6});shake(.14);}}
   function spawnIsaac(){S.isaacSpawned=true;S.isaacIntroShown=true;S.enemies.push({type:'isaac',x:690,y:GROUND,h:650,m:650,d:45,a:1.5,v:25,r:30,def:3,cd:0,anim:0,attack:0,attackCount:0,guardUntil:0});beginBossIntro('isaac','원정대 견습기사 아이작','다 베어주마!');}
   function isaacTick(u,dt){if(S.time<(u.wakeAt||0)||bossIntroActive()){u.stationary=true;u.attack=0;return;}u.anim=(u.anim||0)+dt;u.attack=Math.max(0,(u.attack||0)-dt);if(S.time<(u.guardUntil||0))return;u.cd=Math.max(0,(u.cd||0)-dt*(u.buff?1.2:1));
     if((u.attackCount||0)>=3&&u.cd<=0){u.guardUntil=S.time+1.5;u.attackCount=0;u.attack=0;return;}
@@ -644,7 +690,7 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
   }
   let chapterStory=null;
   function beginChapterStory(opening=false){
-    const path=window.GAME_ASSETS.stories?.[opening?'start':stageNo];if(!path)return false;
+    const path=window.GAME_ASSETS.stories?.[opening?'start':stageNo];if(!path)return false;Sound.play('page',{delay:opening?0:.1});
     const panel=q('#chapterStory'),image=q('#chapterStoryImage');image.src=Art.path(path);
     chapterStory={state:S,age:0,remaining:5,image,opening};panel.setAttribute('aria-label',opening?'게임 시작 이야기':'챕터 클리어');q('#chapterStoryText').textContent='화면을 누르면 넘어갑니다';panel.classList.remove('hidden');UI.overlay.classList.add('hidden');return true;
   }
@@ -655,12 +701,12 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
     q('#chapterStory').classList.add('hidden');chapterStory=null;if(!story.opening){UI.overlay.classList.remove('hidden');showUnlock();}
   }
   function clearStage(win){
-    if(S.over)return;const previouslyAvailable=availableUnits(); S.over=true;
+    if(S.over)return;const previouslyAvailable=availableUnits(); S.over=true;S._clearedAt=performance.now();
     if(win){
       if(S.result){for(const key of ['desc','xp'])S.result[key]=S.result[key]?.replace(/해골\s*궁수/g,'스켈레톤궁수');}if(profile.frontierResult?.result){for(const key of ['desc','xp'])profile.frontierResult.result[key]=profile.frontierResult.result[key]?.replace(/해골\s*궁수/g,'스켈레톤궁수');}
     S.isaacSpawned??=S.enemies.some(e=>e.type==='isaac');
     profile.pirateUnlocked??=(stageNo>24||(stageNo===24&&S.result?.win));S.isReplay??=false;for(const e of S.enemies)if(e.type==='healer')e.r=120;if(S.result)S.result.xp=S.result.xp.replace(/<div class="xpBreakdown">활약이 많아질수록.*?<\/div>/g,'');
-    profile.clearedStages??=[];if(!profile.clearedStages.includes(stageNo))profile.clearedStages.push(stageNo);
+    profile.clearedStages??=[];const firstClear=!profile.clearedStages.includes(stageNo),bossGold=firstClear&&isBossStage(stageNo)?BOSS_FIRST_GOLD:0;if(firstClear)profile.clearedStages.push(stageNo);if(bossGold){ensureGold();profile.gold+=bossGold;Sound.play('coins',{delay:1.6});}
       if(!profile.dogUnlocked&&Math.random()<.01){profile.dogUnlocked=true;profile.level.dog=1;profile.xp.dog=0;}
       const gains={},before={soldier:profile.evolved,archer:profile.archerEvolved,shield:profile.shieldEvolved,assault:profile.darkUnlocked},unlocks=[];
       const earned=Object.keys(UNIT_NAMES).filter(t=>!RARE[t]&&!NEW_UNITS[t]?.summonOnly&&S.used[t]>0&&!(t==='soldier'&&before.soldier)&&!(t==='archer'&&before.archer)&&!(t==='shield'&&before.shield)&&!(t==='assault'&&before.assault)&&!(t==='dog'&&profile.cerberusUnlocked)&&!(t==='crossbow'&&profile.javelinUnlocked));
@@ -675,16 +721,27 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
       if(stageNo>=2&&!profile.archerUnlocked){profile.archerUnlocked=true;unlocks.push('스켈레톤궁수 해금! 이제 궁수를 생산할 수 있습니다.');}
       if(stageNo>=9&&!profile.assaultUnlocked){profile.assaultUnlocked=true;unlocks.push('스켈레톤 돌격병 해금! 빠른 이동과 연속 공격으로 돌격합니다.');}
       if(stageNo>=5&&!profile.shieldUnlocked){profile.shieldUnlocked=true;unlocks.push('스켈레톤 방패병 해금! 공격 없이 전선을 지키는 수비 유닛입니다.');}
-      unlockAdvanced();refreshPlayerStats();sfx('win');UI.rDesc.textContent=(S.bossStage?(S.desert?desertName():stageNo===50?'로빈 훗':stageNo===40?'용병단':stageNo===30?'필':stageNo===20?'셀리네':'원정대장 프라함')+'를 쓰러뜨렸습니다! 다음 스테이지는 '+stageLabel(stageNo+1)+'입니다.\n':'')+(unlocks.length?unlocks.join('\n'):S.bossStage?'':'적의 성을 무너뜨렸습니다!');
+      unlockAdvanced();refreshPlayerStats();sfx('win');UI.rDesc.textContent=(isBossStage(stageNo)?(S.desert?desertName():stageNo===50?'로빈 훗':stageNo===40?'용병단':stageNo===30?'필':stageNo===20?'셀리네':'원정대장 프라함')+([10,30,40,50].includes(stageNo)?'을':'를')+' 쓰러뜨렸습니다!'+(stageNo<LAST_STAGE?'\n':' 올 클리어!\n')+(bossGold?'첫 클리어 보상 골드 +'+bossGold+'\n':''):'')+(unlocks.length?unlocks.join('\n'):isBossStage(stageNo)?'':'적의 성을 무너뜨렸습니다!');
       UI.xp.innerHTML=earned.map(t=>{const a=S.activity[t];return '<div>'+UNIT_NAMES[t]+' EXP +'+gains[t]+'</div><div class="xpBreakdown">피해 '+Math.floor(a.damage)+' · 성 피해 '+Math.floor(a.castle)+' · 처치 '+S.kills[t]+' · 받은/막은 피해 '+Math.floor(a.taken+a.blocked)+'</div>';}).join('');
-      q('#resultNextText').textContent=S.isReplay?frontierLabel():S.bossStage?stageLabel(stageNo+1)+' 스테이지로':'다음 스테이지';q('#resultNext').disabled=false;
+      q('#resultNextText').textContent=nextLabel();q('#resultNext').disabled=false;
     } else {
       for(const w of S.workers)S.corpses.push({...w,death:0});S.workers=[];sfx('lose'); UI.rDesc.textContent='언데드 성이 파괴되었습니다.'; UI.xp.textContent='패배 시 경험치는 획득하지 않습니다.';
-      q('#resultNextText').textContent=frontierLabel();q('#resultNext').disabled=false;
+      q('#resultNextText').textContent=nextLabel();q('#resultNext').disabled=false;
     }
     const newlyAvailable=win?availableUnits().filter(t=>!previouslyAvailable.includes(t)):[];normalizeLoadout();for(const type of newlyAvailable)if((isEx(type)||loadoutCount()<4)&&!profile.loadout.includes(type))profile.loadout.push(type);S.unlockQueue=[...new Set([...(S.unlockQueue||[]),...newlyAvailable])];
-    S.result={win,title:win?'STAGE CLEAR':'DEFEAT',desc:UI.rDesc.textContent,xp:UI.xp.innerHTML};if(win&&!S.isReplay&&stageNo>=(profile.frontierResult?.stage||0))profile.frontierResult={stage:stageNo,result:{...S.result}}; UI.overlay.classList.remove('hidden');renderLoadout();renderReplay();if(!(win&&beginChapterStory()))showUnlock(); updateUI();save();
+    S.result={win,title:win?'STAGE CLEAR':'DEFEAT',desc:UI.rDesc.textContent.trim(),xp:UI.xp.innerHTML};q('#resultNextText').textContent=nextLabel();fitResult();if(win&&!S.isReplay&&stageNo>=(profile.frontierResult?.stage||0))profile.frontierResult={stage:stageNo,result:{...S.result}}; UI.overlay.classList.remove('hidden');renderLoadout();renderReplay();if(win&&stageNo===LAST_STAGE&&firstEnding())showEnding();else if(!(win&&beginChapterStory()))showUnlock(); updateUI();save();
   }
+  // 글이 길면 작은 글꼴로 바꿔 비석 안에 다 들어가게 합니다.
+  function fitResult(){const e=q('#resultDesc');e.classList.toggle('long',e.textContent.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/23)),0)>5);}
+  // ---- 올 클리어
+  const firstEnding=()=>{if(profile.endingSeen)return false;profile.endingSeen=true;return true;};
+  function showEnding(){
+    const units=availableUnits(),best=units.filter(t=>!RARE[t]).sort((a,b)=>(profile.level[b]||1)-(profile.level[a]||1))[0];
+    q('#endingStats').innerHTML=[['돌파한 스테이지',LAST_STAGE+' / '+LAST_STAGE],['함께한 유닛',units.length+'종'],['가장 높은 레벨',best?cardName(best)+' Lv.'+(profile.level[best]||1):'-'],['남은 골드',profile.gold]].map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
+    q('#endingScreen').classList.remove('hidden');Sound.play('win',{delay:S?._clearedAt&&performance.now()-S._clearedAt<1500?1.4:.1});save();
+  }
+  function closeEnding(){q('#endingScreen').classList.add('hidden');}
+  q('#endingMain').addEventListener('click',()=>{closeEnding();goMain();});q('#endingBack').addEventListener('click',()=>{closeEnding();showUnlock();});
   function isEx(type){return RARE[type]?.tier==='ex';}
   function loadoutCount(){return (profile.loadout||[]).filter(t=>!isEx(t)).length;}
   function isSheltered(u){return !!u&&u.hiddenUntil!==undefined;}
@@ -718,7 +775,7 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
     if(S.eh<=0&&stageNo===30&&!S.philSpawned)spawnPhil();else if(S.eh<=0)clearStage(true); else if(S.ph<=0)clearStage(false);
   }
   function migrate(version){
-    for(const u of [...S.units,...S.enemies]){if(['anubis','fallenAnubis'].includes(u.type)&&u.d===800)u.d=560;const summoned=stageNo===80&&['sphinx','anubis'].includes(u.type);const max=summoned?(u.type==='sphinx'?2835:3450):u.type==='sphinx'?9450:u.type==='fallenSphinx'?4725:0;if(summoned)u.pharaohSummoned=true;if(max&&u.m!==max){u.h=max*Math.max(0,u.h/u.m);u.m=max;}}if(S.desert){S.eh=S.enemies.reduce((sum,u)=>sum+(['sphinx','anubis','pharaoh','pyramid'].includes(u.type)?Math.max(0,u.h):0),0);S.em=Math.max(S.eh,S.enemies.reduce((sum,u)=>sum+(['sphinx','anubis','pharaoh','pyramid'].includes(u.type)?u.m:0),0));}
+    for(const u of [...S.units,...S.enemies]){if(u.type==='fallenAnubis'&&u.d===800)u.d=560;const summoned=stageNo===80&&['sphinx','anubis'].includes(u.type);const boss=S.enemies.includes(u)?DESERT_STATS[u.type]||(u.type==='knight'&&stageNo===10?BOSS_STATS:u.type==='seline'?{hp:1200}:u.type==='robin'?{hp:2700}:u.type==='phil'?{hp:u.phase===2?900:1000}:null):null,max=boss?Math.round(boss.hp*(summoned?.3:1)):u.type==='fallenSphinx'?4725:0;if(boss?.def!==undefined)Object.assign(u,{d:boss.d,r:boss.r,def:boss.def});if(boss&&!S.desert&&u.m!==max){S.em=max;S.eh=Math.min(S.eh,max);}if(boss&&u.type==='robin')u.d=160;if(boss&&u.type==='phil'&&u.phase===2){u.d=50;u.a=0.45;}if(summoned)u.pharaohSummoned=true;if(max&&u.m!==max){u.h=max*Math.max(0,u.h/u.m);u.m=max;}}if(S.desert){S.eh=S.enemies.reduce((sum,u)=>sum+(['sphinx','anubis','pharaoh','pyramid'].includes(u.type)?Math.max(0,u.h):0),0);S.em=Math.max(S.eh,S.enemies.reduce((sum,u)=>sum+(['sphinx','anubis','pharaoh','pyramid'].includes(u.type)?u.m:0),0));}
     if(S.bossIntro?.type==='isaac'){const old=S.bossIntro;const u=S.enemies.find(e=>e.type==='isaac');if(u)u.wakeAt=old.speechUntil;S.isaacSpeech={...old,until:old.speechUntil};delete S.bossIntro;}
     if(stageNo===8&&!S.over&&!S.isaacIntroShown&&S.enemies.some(e=>e.type==='isaac'&&e.h>0)){S.isaacIntroShown=true;beginBossIntro('isaac','원정대 견습기사 아이작','다 베어주마!');}
     if(!S.over&&S.bossIntroVersion!==48){if(stageNo===10||stageNo===20){beginBossIntro(stageNo===10?'knight':'seline',stageNo===10?'원정대장 프라함':'수호마법사 셀리네',stageNo===10?'하찮은 스켈레톤들이 판을 치는구나..':'이 곳만은 제가 지켜내겠어요!');S.bossWakeAt=S.bossIntro.until;}else if(stageNo===30&&S.philSpawned){const boss=S.enemies.find(e=>e.type==='phil'&&e.h>0);if(boss)beginBossIntro('phil','필',boss.phase===2?'아직 끝이 아니야..!':'따분한 참이었는데 잘됐군..');}}
@@ -733,7 +790,7 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
     profile.darkUnlocked??=(profile.level.assault>=7);
     profile.bannerUnlocked??=(stageNo>19||(stageNo===19&&S.result?.win));
     profile.shieldEvolved??=false;profile.assassinUnlocked??=(stageNo>15||(stageNo===15&&S.result?.win));normalizeLoadout();
-    for(const e of S.enemies)if(e.type==='knight'){e.d=90;e.a=1.8;if(version<11)e.x=Math.min(e.x,650);}
+    for(const e of S.enemies)if(e.type==='knight'){e.d=BOSS_STATS.d;e.a=1.8;if(version<11)e.x=Math.min(e.x,650);}
     for(const e of S.enemies)if(e.type==='seline'&&e.barrierUntil)e.barrierUntil=Math.min(e.barrierUntil,(e.barrierStart??S.time)+1.5);
     if(S.result){for(const key of ['desc','xp'])S.result[key]=S.result[key]?.replace(/해골\s*궁수/g,'스켈레톤궁수');}if(profile.frontierResult?.result){for(const key of ['desc','xp'])profile.frontierResult.result[key]=profile.frontierResult.result[key]?.replace(/해골\s*궁수/g,'스켈레톤궁수');}
     S.isaacSpawned??=S.enemies.some(e=>e.type==='isaac');
@@ -753,16 +810,17 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
     normalizeLoadout();
     if(version<14){if(profile.darkUnlocked){S.unlockQueue=[...new Set([...(S.unlockQueue||[]),'darkAssault'])];if(loadoutCount()<4&&!profile.loadout.includes('darkAssault'))profile.loadout.push('darkAssault');}S.d=stageData(stageNo);for(const u of S.units){const st=unitStats(u),ratio=u.m>0?u.h/u.m:1;Object.assign(u,{m:st.hp,h:st.hp*ratio,d:st.d,r:st.r,v:st.v,a:st.a,def:st.def});}for(const u of S.enemies)if(!['knight','seline'].includes(u.type)){const st=enemyStats(u.type),ratio=u.m>0?u.h/u.m:1;Object.assign(u,{m:st.hp,h:st.hp*ratio,d:st.d,r:st.r,v:st.v,a:st.a});}if(stageNo===20&&!S.over){S.bossStage=true;S.bossWakeAt=S.time+20;S.enemies=[{type:'seline',x:650,h:1500,m:1500,d:55,r:180,v:8,a:1.5,def:0,cd:0,anim:0,attack:0}];S.eh=S.em=1500;S.spawn=S.d.spawn*2;S.effects=[];}}
     if(version<15){if(profile.darkUnlocked){profile.assaultUnlocked=true;evolveField('assault','darkAssault');}refreshPlayerStats();normalizeLoadout();S.effects=S.effects.filter(e=>e.kind!=='slash'||e.wave);}
-    if(version<16&&stageNo===10){const boss=S.enemies.find(e=>e.type==='knight');if(boss){const ratio=boss.m>0?boss.h/boss.m:1;boss.m=1400;boss.h=1400*ratio;S.em=1400;S.eh=boss.h;}S.d=stageData(stageNo);if(S.result)S.result.desc=S.result.desc.replace('휴먼기사','원정대장 프라함');}
+    if(version<16&&stageNo===10){const boss=S.enemies.find(e=>e.type==='knight');if(boss){const ratio=boss.m>0?boss.h/boss.m:1;boss.m=BOSS_STATS.hp;boss.h=BOSS_STATS.hp*ratio;S.em=BOSS_STATS.hp;S.eh=boss.h;}S.d=stageData(stageNo);if(S.result)S.result.desc=S.result.desc.replace('휴먼기사','원정대장 프라함');}
     if(version<19)refreshPlayerStats();
     
   }
   let onMain=true,saveClock=0;
   const SAVE_KEY='undead-king-v4';
-  function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:23,profile,stageNo,S,muted},(k,v)=>k==='_motion'||k==='flashUntil'||k==='markAt'?undefined:v));}catch(e){/* In-session Continue still works when storage is unavailable. */}}
-  function goMain(){q('#unlockModal').classList.add('hidden');onMain=true;syncMusic();UI.game.classList.add('hidden');UI.main.classList.remove('hidden');q('#continueBtn').disabled=!S;save();}
-  function resume(){if(!S)return;initAudio();onMain=false;syncMusic();UI.main.classList.add('hidden');UI.game.classList.remove('hidden');UI.stage.textContent=stageLabel(stageNo);S.d.name=stageData(stageNo).name;UI.sub.textContent=S.d.name.replace(/^제\d+장 · /,"");UI.overlay.classList.toggle('hidden',!S.over);q('#resultNextText').textContent=S.isReplay?frontierLabel():S.bossStage?stageLabel(stageNo+1)+' 스테이지로':'다음 스테이지';if(S.result){UI.rDesc.textContent=S.result.desc;UI.xp.innerHTML=S.result.xp;q('#resultNext').disabled=false;if(!S.result.win)q('#resultNextText').textContent=frontierLabel();}last=performance.now();if(S.over){renderLoadout();renderReplay();}showUnlock();updateUI();}
-  try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY));if((saved?.version===4||saved?.version===5||saved?.version===6||saved?.version===7||saved?.version===8||saved?.version===9||saved?.version===10||saved?.version===11||saved?.version===12||saved?.version===13||saved?.version===14||saved?.version===15||saved?.version===16||saved?.version===17||saved?.version===18||saved?.version===19||saved?.version===20||saved?.version===21||saved?.version===22||saved?.version===23)&&saved.profile&&saved.S){profile=saved.profile;stageNo=saved.stageNo;S=saved.S;migrate(saved.version);muted=!!saved.muted;q('#continueBtn').disabled=false;}}catch(e){}
+  function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:23,profile,stageNo,S,muted},(k,v)=>k==='_motion'||k==='_s'||k==='_clearedAt'||k==='flashUntil'||k==='markAt'?undefined:v));}catch(e){/* In-session Continue still works when storage is unavailable. */}}
+  function goMain(){syncClearBadge();q('#unlockModal').classList.add('hidden');onMain=true;syncMusic();UI.game.classList.add('hidden');UI.main.classList.remove('hidden');q('#continueBtn').disabled=!S;save();}
+  function syncClearBadge(){q('#clearBadge').classList.toggle('hidden',!allCleared());}
+  function resume(){if(!S)return;initAudio();onMain=false;syncMusic();UI.main.classList.add('hidden');UI.game.classList.remove('hidden');UI.stage.textContent=stageLabel(stageNo);S.d.name=stageData(stageNo).name;UI.sub.textContent=S.d.name.replace(/^제\d+장 · /,"");UI.overlay.classList.toggle('hidden',!S.over);q('#resultNextText').textContent=nextLabel();if(S.result){UI.rDesc.textContent=S.result.desc;UI.xp.innerHTML=S.result.xp;fitResult();q('#resultNext').disabled=false;q('#resultNextText').textContent=nextLabel();}last=performance.now();if(S.over){renderLoadout();renderReplay();}showUnlock();updateUI();if(allCleared()&&S.over&&firstEnding())showEnding();}
+  try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY));if((saved?.version===4||saved?.version===5||saved?.version===6||saved?.version===7||saved?.version===8||saved?.version===9||saved?.version===10||saved?.version===11||saved?.version===12||saved?.version===13||saved?.version===14||saved?.version===15||saved?.version===16||saved?.version===17||saved?.version===18||saved?.version===19||saved?.version===20||saved?.version===21||saved?.version===22||saved?.version===23)&&saved.profile&&saved.S){profile=saved.profile;stageNo=saved.stageNo;S=saved.S;migrate(saved.version);muted=!!saved.muted;endAtLastStage();q('#continueBtn').disabled=false;}}catch(e){}
   q('#soundSetting').checked=!muted;
   window.addEventListener('pagehide',save);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.over&&!onMain){S.pause=true;save();}});
@@ -773,9 +831,9 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
   q('#musicSetting').addEventListener('change',()=>{musicEnabled=q('#musicSetting').checked;try{localStorage.setItem('undead-king-music',musicEnabled?'on':'off');}catch(e){}syncMusic();});
   document.addEventListener('pointerdown',()=>{if(onMain)syncMusic();});document.addEventListener('keydown',()=>{if(onMain)syncMusic();});
   document.addEventListener('visibilitychange',syncMusic);window.addEventListener('pagehide',()=>menuMusic.pause());
-  syncMusic();
-  const UNIT_DESCRIPTIONS={invisibleSkeleton:'정찰병 처치 시 60% 확률로 해금. 항시 은신하며 사망 시 은신한 손 두 개가 남습니다. 방어력 -5.',observer:'6-1 클리어 시 해금. 일정한 높이에서 양 끝을 순찰하며 반경 120의 투명·은신 적을 드러냅니다.',greatWarrior:'워리어 Lv.15에서 해금. 최대 두 적을 베어 공격합니다.',captain:'해적 Lv.7에서 해금을 하면 해적을 대체합니다. 직선 포탄으로 반경 110에 피해를 줍니다.',shieldKnight:'중방패병 Lv.20에서 해금되어 중방패병을 대체합니다. 방패가 부서지면 도끼 기사로 변신합니다.',dog:'스테이지 클리어 시 1% 확률로 해금됩니다. 날카로운 이빨로 바로 앞의 적을 공격합니다.',cerberus:'스켈레톤견 Lv.7에서 진화하여 기존 견을 대체합니다.',javelin:'스켈레톤석궁수 Lv.15에서 진화합니다. 창을 던져 먼 거리의 적을 공격합니다.',pirate:'최대 사거리 110까지 폭탄을 던져 반경 80의 적에게 범위 피해를 줍니다.',soldier:'검과 방패로 전선을 지키는 기본 근접 유닛입니다.',warrior:'병사 Lv.10에서 진화합니다. 강한 공격력으로 적을 돌파합니다. 목재 150.',archer:'정지 후 원거리 공격을 합니다. 목재 100 · 석탄 50.',crossbow:'궁수 Lv.10에서 진화합니다. 공격력과 사거리가 늘고 이동속도는 줄어듭니다. 목재 125 · 석탄 75.',shield:'공격 없이 높은 체력과 방어력으로 아군을 보호합니다. 목재 120 · 석탄 40.',heavyShield:'방패병 Lv.7에서 진화합니다. 체력 400, 이동속도 9.8, 방어력 10. 목재 120 · 석탄 100.',assault:'병사 대비 이동속도 1.7배, 공격속도 2배의 돌격 유닛입니다. 목재 50 · 석탄 75.',assassin:'병사 대비 공격력·공격속도 2.5배, 이동속도 3배. 체력은 절반입니다. 목재 25 · 석탄 250.',banner:'공격하지 않으며 반경 120 안의 아군 공격력·공격속도·이동속도를 20% 높입니다. 목재 100 · 석탄 100.'};
-  function showUnlock(){const type=S?.unlockQueue?.[0];q('#unlockModal').classList.toggle('hidden',!type||onMain);if(!type)return;q('#unlockName').textContent=UNIT_NAMES[type]+' 해금!';q('#unlockDescription').textContent=(type==='darkAssault'?'돌격병 Lv.7에서 암흑돌격병 Lv.1로 진화합니다. 기존 돌격병을 대체합니다.':(RARE[type]?.description||UNIT_DESCRIPTIONS[type]||'타락한 휴먼 유닛이 아군으로 합류합니다.').replace(/목재.*$/, ''))+'\n체력 '+Math.round(stats(type).hp*100)/100+' · 공격력 '+Math.round(stats(type).d*100)/100;q('#unlockSelection').textContent=profile.loadout.includes(type)?'전투 편성에 자동으로 추가되었습니다.':'편성 창에서 선택할 수 있습니다. (최대 4종)';}
+  syncMusic();syncClearBadge();
+  const UNIT_DESCRIPTIONS={invisibleSkeleton:'정찰병 처치 시 60% 확률로 해금. 항시 은신하며 사망 시 은신한 손 두 개가 남습니다. 방어력 -5.',observer:'6-1 클리어 시 해금. 일정한 높이에서 양 끝을 순찰하며 반경 120의 투명·은신 적을 드러냅니다.',greatWarrior:'워리어 Lv.15에서 해금. 최대 두 적을 베어 공격합니다.',captain:'해적 Lv.7에서 해금을 하면 해적을 대체합니다. 직선 포탄으로 반경 110에 피해를 줍니다.',shieldKnight:'중방패병 Lv.20에서 해금되어 중방패병을 대체합니다. 방패가 부서지면 도끼 기사로 변신합니다.',dog:'스테이지 클리어 시 1% 확률로 해금됩니다. 날카로운 이빨로 바로 앞의 적을 공격합니다.',cerberus:'스켈레톤견 Lv.7에서 진화하여 기존 견을 대체합니다.',javelin:'스켈레톤석궁수 Lv.15에서 진화합니다. 창을 던져 먼 거리의 적을 공격합니다.',pirate:'최대 사거리 130까지 폭탄을 던져 반경 80의 적에게 범위 피해를 줍니다.',soldier:'검과 방패로 전선을 지키는 기본 근접 유닛입니다.',warrior:'병사 Lv.10에서 진화합니다. 강한 공격력으로 적을 돌파합니다. 목재 150.',archer:'정지 후 원거리 공격을 합니다. 목재 100 · 석탄 50.',crossbow:'궁수 Lv.10에서 진화합니다. 공격력과 사거리가 늘고 이동속도는 줄어듭니다. 목재 125 · 석탄 75.',shield:'공격 없이 높은 체력과 방어력으로 아군을 보호합니다. 목재 120 · 석탄 40.',heavyShield:'방패병 Lv.7에서 진화합니다. 체력 400, 이동속도 9.8, 방어력 10. 목재 120 · 석탄 100.',assault:'병사 대비 이동속도 1.7배, 공격속도 2배의 돌격 유닛입니다. 목재 50 · 석탄 75.',assassin:'병사 대비 공격력·공격속도 2.5배, 이동속도 3배. 체력은 절반입니다. 목재 25 · 석탄 250.',banner:'공격하지 않으며 반경 120 안의 아군 공격력·공격속도·이동속도를 20% 높입니다. 목재 100 · 석탄 100.'};
+  function showUnlock(){const type=S?.unlockQueue?.[0];if(type&&!onMain)Sound.play('unlock',{delay:S.over&&S.result?.win&&performance.now()-(S._clearedAt||0)<800?2.1:0});q('#unlockModal').classList.toggle('hidden',!type||onMain);if(!type)return;q('#unlockName').textContent=UNIT_NAMES[type]+' 해금!';q('#unlockDescription').textContent=(type==='darkAssault'?'돌격병 Lv.7에서 암흑돌격병 Lv.1로 진화합니다. 기존 돌격병을 대체합니다.':(RARE[type]?.description||UNIT_DESCRIPTIONS[type]||'타락한 휴먼 유닛이 아군으로 합류합니다.').replace(/목재.*$/, ''))+'\n체력 '+Math.round(stats(type).hp*100)/100+' · 공격력 '+Math.round(stats(type).d*100)/100;q('#unlockSelection').textContent=profile.loadout.includes(type)?'전투 편성에 자동으로 추가되었습니다.':'편성 창에서 선택할 수 있습니다. (최대 4종)';}
   q('#unlockNext').addEventListener('click',()=>{if(S?.unlockQueue?.length)S.unlockQueue.shift();showUnlock();save();});
   function drawUnlock(now){
     const type=S?.unlockQueue?.[0];if(!type||onMain)return;const c=q('#unlockPreview'),R=3;if(c.width!==190*R){c.width=190*R;c.height=104*R;}const g=c.getContext('2d'),key=sheetOf(type),k=plain(key),m=Art.meta(key);g.setTransform(R,0,0,R,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,190,104);
@@ -796,28 +854,28 @@ Object.assign(UNIT_NAMES,Object.fromEntries(Object.entries(RARE).map(([k,v])=>[k
   let overDraw=0;
   function ensureRare(){profile.rareUnlocked??=[];profile.castleBuys??=0;profile.populationBuys??=0;profile.castleBonus??=0;}
   function upgradeQuote(key){ensureRare();return key==='castle'?{price:2**profile.castleBuys,amount:Math.round(300*1.5**profile.castleBuys)}:{price:2*2**profile.populationBuys,amount:2};}
-  function purchaseUpgrade(key){if(!shopOpen||!S?.over||!['castle','population'].includes(key))return false;const item=upgradeQuote(key);if(profile.gold<item.price)return false;profile.gold-=item.price;if(key==='castle'){profile.castleBonus+=item.amount;profile.castleBuys++;S.pm+=item.amount;S.ph=Math.min(S.pm,S.ph+item.amount);}else{profile.populationBuys++;S.cap+=2;}thankMerchant((key==='castle'?'성 최대 체력 +':'최대 유닛 수 +')+item.amount+'! 다음 전투에도 유지되네.');renderGoldShop();save();return true;}
+  function purchaseUpgrade(key){if(!shopOpen||!S?.over||!['castle','population'].includes(key))return false;const item=upgradeQuote(key);if(profile.gold<item.price)return false;profile.gold-=item.price;Sound.ui('build');if(key==='castle'){profile.castleBonus+=item.amount;profile.castleBuys++;S.pm+=item.amount;S.ph=Math.min(S.pm,S.ph+item.amount);}else{profile.populationBuys++;S.cap+=2;}thankMerchant((key==='castle'?'성 최대 체력 +':'최대 유닛 수 +')+item.amount+'! 다음 전투에도 유지되네.');renderGoldShop();save();return true;}
   function grantRare(tier){ensureRare();const pool=tier==='ex'?['laserKai','toyHammer']:tier==='epic'?['hero','darkKnight','boneDragon','goblin']:['cat','ailey'],missing=pool.filter(t=>!profile.rareUnlocked.includes(t)),pick=(missing.length?missing:pool)[Math.floor(Math.random()*(missing.length||pool.length))];const duplicate=profile.rareUnlocked.includes(pick);if(!duplicate)profile.rareUnlocked.push(pick);normalizeLoadout();if((isEx(pick)||loadoutCount()<4)&&!profile.loadout.includes(pick))profile.loadout.push(pick);if(S){renderLoadout();}return RARE[pick].name+(duplicate?' · 이미 보유한 유닛입니다.':' 획득!')+' '+RARE[pick].description;}
   function redeemRareTickets(){ensureRare();for(const tier of ['epic','legendary','ex']){let n=profile.gachaTickets[tier]||0;profile.gachaTickets[tier]=0;while(n-->0)grantRare(tier);}}
-  function rareHitReaction(u,damage){specialHitReaction(u,damage);if(transformUnit(u))return;if(!RARE[u.type]||damage<=0)return;if(u.type==='hero'&&u.h>0&&Math.random()<.10){u.h=Math.min(u.m,u.h+u.m*.1);S.effects.push({kind:'heroHeal',x:u.x,life:.5});}if(u.type==='cat'&&u.h<=0&&(u.reviveCount??(u.revived?1:0))<2){u.reviveCount=(u.reviveCount??(u.revived?1:0))+1;u.revived=true;u.h=u.m;u.reviveUntil=S.time+.5;u.attack=0;S.effects.push({kind:'revive',x:u.x,life:.5});}}
-  function rareStrike(u,range,damage,aoe,kind){const enemies=S.enemies.filter(e=>e.h>0&&(aoe||canTarget(u,e))&&e.x>=u.x-10&&e.x-u.x<=range),targets=aoe?enemies:enemies.slice().sort((a,b)=>a.x-b.x).slice(0,1);for(const e of targets){const before=e.h;const dealt=hitEnemy(e,damage*(u.buff?1.2:1),u);S.activity[u.type].damage+=dealt;if(before>0&&e.h<=0)S.kills[u.type]++;}if(!S.bossStage&&enemyBaseX()-u.x<=range+8&&enemyBaseX()>=u.x){const d=Math.min(S.eh,damage*(u.buff?1.2:1));S.eh-=d;S.activity[u.type].castle+=d;}if(kind==='darkBolt'||kind==='catWave'||kind==='darkArea')S.effects.push({kind:kind||'rareSlash',x:u.x,to:targets[0]?.x||Math.min(enemyBaseX(),u.x+range),radius:range,life:kind==='darkBolt'?.16:.45});sfx('sword');}
+  function rareHitReaction(u,damage){specialHitReaction(u,damage);if(transformUnit(u))return;if(!RARE[u.type]||damage<=0)return;if(u.type==='hero'&&u.h>0&&Math.random()<.10){u.h=Math.min(u.m,u.h+u.m*.1);S.effects.push({kind:'heroHeal',x:u.x,life:.5});}if(u.type==='cat'&&u.h<=0&&(u.reviveCount??(u.revived?1:0))<1){u.reviveCount=(u.reviveCount??(u.revived?1:0))+1;u.revived=true;u.h=u.m;u.reviveUntil=S.time+.5;u.attack=0;S.effects.push({kind:'revive',x:u.x,life:.5});}}
+  function rareStrike(u,range,damage,aoe,kind){const enemies=S.enemies.filter(e=>e.h>0&&(aoe||canTarget(u,e))&&e.x>=u.x-10&&e.x-u.x<=range),targets=aoe?enemies:enemies.slice().sort((a,b)=>a.x-b.x).slice(0,1);for(const e of targets){const before=e.h;const dealt=hitEnemy(e,damage*(u.buff?1.2:1),u);S.activity[u.type].damage+=dealt;if(before>0&&e.h<=0)S.kills[u.type]++;}if(!S.bossStage&&enemyBaseX()-u.x<=range+8&&enemyBaseX()>=u.x){const d=Math.min(S.eh,damage*(u.buff?1.2:1));S.eh-=d;S.activity[u.type].castle+=d;}if(kind==='darkBolt'||kind==='catWave'||kind==='darkArea')S.effects.push({kind:kind||'rareSlash',x:u.x,to:targets[0]?.x||Math.min(enemyBaseX(),u.x+range),radius:range,life:kind==='darkBolt'?.16:.45});}
   function rareTick(u,dt){u.anim=(u.anim||0)+dt;u.attack=Math.max(0,(u.attack||0)-dt);u.cd=Math.max(0,(u.cd||0)-dt*(u.buff?1.2:1));u.stationary=false;if(u.doubleHit){u.doubleHit.wait-=dt;if(u.doubleHit.wait<=0){rareStrike(u,u.r,u.doubleHit.damage,true,'rareSlash');delete u.doubleHit;}}if(S.time<(u.reviveUntil||0)){u.stationary=true;return;}if(u.type==='boneDragon'){u.h=Math.max(0,u.h-5*dt);if(u.h<=0)return;if(u.fearLeft>0){u.stationary=true;u.fearClock-=dt;while(u.fearClock<=0&&u.fearLeft>0){launchDragonFear(u);u.fearLeft--;u.fearClock+=1;}u.attack2=true;u.attack=.9;return;}}
     if(u.type==='cat'&&u.nextSpecial===undefined&&u.cd<=0)u.nextSpecial=Math.random()<.2;const reach=u.type==='cat'&&u.nextSpecial?80:u.type==='boneDragon'&&(u.strikes||0)>=3?280:u.r;const [target,dist]=nearest(u,S.enemies),castle=!S.bossStage&&enemyBaseX()-u.x<=reach+8;
     if((target&&dist<=reach)||castle){u.stationary=true;if(u.cd>0)return;u.attack2=false;if(u.type==='boneDragon'&&(u.strikes||0)>=3){u.strikes=0;u.fearLeft=3;u.fearClock=1;u.cd=3;u.attack2=true;u.attack=3;return;}
-      let range=u.r,damage=u.d,aoe=u.type==='darkKnight',kind='rareSlash';if(u.type==='cat'&&u.nextSpecial){damage=250*(u.potion==='red'?1.5:1);range=80;aoe=true;u.attack2=true;kind='catWave';}if(u.type==='ailey'){u.attack2=Math.random()<.3;damage=u.attack2?200:50;damage*=u.potion==='red'?1.5:1;aoe=u.attack2;kind=u.attack2?'darkArea':'darkBolt';}rareStrike(u,range,damage,aoe,kind);if(u.type==='darkKnight')u.doubleHit={wait:.22,damage:u.d};delete u.nextSpecial;u.strikes=(u.strikes||0)+1;u.attack=u.a;u.cd=u.a;return;
+      let range=u.r,damage=u.d,aoe=u.type==='darkKnight',kind='rareSlash';if(u.type==='cat'&&u.nextSpecial){damage=200*(u.potion==='red'?1.5:1);range=80;aoe=true;u.attack2=true;kind='catWave';}if(u.type==='ailey'){u.attack2=Math.random()<.3;damage=u.attack2?75:35;damage*=u.potion==='red'?1.5:1;aoe=u.attack2;kind=u.attack2?'darkArea':'darkBolt';}rareStrike(u,range,damage,aoe,kind);if(u.type==='darkKnight')u.doubleHit={wait:.22,damage:u.d};delete u.nextSpecial;u.strikes=(u.strikes||0)+1;u.attack=u.a;u.cd=u.a;return;
     }if(u.attack>0){u.stationary=true;return;}u.x+=u.v*(u.buff?1.2:1)*dt;
   }
 q('#upgradeCastle').addEventListener('click',()=>purchaseUpgrade('castle'));q('#upgradePopulation').addEventListener('click',()=>purchaseUpgrade('population'));
-redeemRareTickets();unlockAdvanced();if(S){for(const key of Object.keys(NEW_UNITS)){profile.level[key]??=1;profile.xp[key]??=0;S.build[key]??=0;S.used[key]??=0;S.kills[key]??=0;S.activity[key]??={damage:0,castle:0,taken:0,blocked:0};}refreshPlayerStats();for(const e of S.enemies)if(e.type==='cannon')e.d=35;}
+redeemRareTickets();unlockAdvanced();if(S){for(const key of Object.keys(NEW_UNITS)){profile.level[key]??=1;profile.xp[key]??=0;S.build[key]??=0;S.used[key]??=0;S.kills[key]??=0;S.activity[key]??={damage:0,castle:0,taken:0,blocked:0};}refreshPlayerStats();for(const e of S.enemies)if(e.type==='cannon')e.d=30;}
   q('#gachaResultConfirm').addEventListener('click',()=>q('#gachaResultModal').classList.add('hidden'));
   function gruntTick(u,dt){u.anim=(u.anim||0)+dt;u.attack=Math.max(0,(u.attack||0)-dt);if(S.time<(u.guardUntil||0))return;u.cd=Math.max(0,(u.cd||0)-dt*(u.buff?1.2:1));const [t,d]=nearest(u,S.units),castle=Math.abs(u.x-232)<=u.r+8;if((t&&d<=u.r)||castle){if(u.cd<=0){if(Math.random()<.2){u.guardUntil=S.time+1.5;u.cd=0;u.attack=0;}else{if(t&&d<=u.r)hurtSkeleton(t,u.d);else S.ph-=u.d;u.cd=u.a;u.attack=u.a;}}return;}u.x-=u.v*dt;}
-  function gunnerTick(u,dt){u.anim=(u.anim||0)+dt;u.attack=Math.max(0,(u.attack||0)-dt);u.cd=Math.max(0,(u.cd||0)-dt*(u.buff?1.2:1));const [target,dist]=nearest(u,S.units),castle=Math.abs(u.x-232)<=u.r+8;if((target&&dist<=u.r)||castle){if(u.cd<=0){const to=target&&dist<=u.r?target.x:232;if(u.type==='cannon')S.effects.push({kind:'shell',from:u.x,x:u.x,to,age:0,flight:.55,life:1,damage:35});else{if(target&&dist<=u.r)hurtSkeleton(target,28);else S.ph-=28;S.effects.push({kind:'rifleShot',from:u.x,to,y:GROUND+laneOf(u)-36,life:.15});sfx('gun');}u.cd=u.a;u.attack=u.a;if(u.type==='cannon')sfx('boom');}return;}if(u.attack<=0)u.x-=u.v*dt;}
-  function cannonBlast(x,radius,damage){for(const u of S.units)if(u.h>0&&Math.abs(u.x-x)<=radius)hurtSkeleton(u,damage);if(Math.abs(232-x)<=radius)S.ph-=damage;S.effects.push({kind:'cannonBlast',x,radius,life:.45});sfx('boom');shake(.16);}
+  function gunnerTick(u,dt){u.anim=(u.anim||0)+dt;u.attack=Math.max(0,(u.attack||0)-dt);u.cd=Math.max(0,(u.cd||0)-dt*(u.buff?1.2:1));const [target,dist]=nearest(u,S.units),castle=Math.abs(u.x-232)<=u.r+8;if((target&&dist<=u.r)||castle){if(u.cd<=0){const to=target&&dist<=u.r?target.x:232;if(u.type==='cannon')S.effects.push({kind:'shell',from:u.x,x:u.x,to,age:0,flight:.55,life:1,damage:30});else{if(target&&dist<=u.r)hurtSkeleton(target,u.d);else S.ph-=u.d;S.effects.push({kind:'rifleShot',from:u.x,to,y:GROUND+laneOf(u)-36,life:.15});}u.cd=u.a;u.attack=u.a;}return;}if(u.attack<=0)u.x-=u.v*dt;}
+  function cannonBlast(x,radius,damage){for(const u of S.units)if(u.h>0&&Math.abs(u.x-x)<=radius)hurtSkeleton(u,damage);if(Math.abs(232-x)<=radius)S.ph-=damage;S.effects.push({kind:'cannonBlast',x,radius,life:.45});shake(.16);}
   function updateShells(dt){for(const e of [...S.effects])if(e.kind==='shell'&&e.life>0){e.age+=dt;e.x=e.from+(e.to-e.from)*Math.min(1,e.age/e.flight);if(e.age>=e.flight){e.life=0;cannonBlast(e.to,65,e.damage);}}}
   q('#lootPrev').addEventListener('click',()=>{lootPage=Math.max(0,lootPage-1);renderGoldShop();});q('#lootNext').addEventListener('click',()=>{lootPage++;renderGoldShop();});
   function launchSpear(u,target){S.effects.push({kind:'spear',owner:u,target,from:u.x,to:target?target.x:enemyBaseX(),age:0,flight:Math.max(.08,Math.abs((target?target.x:enemyBaseX())-u.x)/950),life:.6,damage:u.d*(u.buff?1.2:1)});}
   function updateSpears(dt){for(const e of S.effects)if(e.kind==='spear'&&!e.hit){e.age+=dt;if(e.age>=e.flight){e.hit=true;e.life=0;if(e.target&&e.target.h>0){const d=hitEnemy(e.target,e.damage,e.owner);S.activity.javelin.damage+=d;if(e.target.h<=0)S.kills.javelin++;}else if(!e.target&&!S.bossStage){const d=Math.min(S.eh,e.damage);S.eh-=d;S.activity.javelin.castle+=d;}}}}
-  function launchDragonFear(u){S.effects.push({kind:'fearBolt',owner:u,x:u.x+32,from:u.x+32,to:u.x+280,y:GROUND-72,startY:GROUND-72,endY:GROUND-30,speed:300,life:1.1,damage:100*(u.potion==='red'?1.5:1)*(u.buff?1.2:1),hitIds:[],castleHit:false});sfx('arrow');}
+  function launchDragonFear(u){S.effects.push({kind:'fearBolt',owner:u,x:u.x+32,from:u.x+32,to:u.x+280,y:GROUND-72,startY:GROUND-72,endY:GROUND-30,speed:300,life:1.1,damage:100*(u.potion==='red'?1.5:1)*(u.buff?1.2:1),hitIds:[],castleHit:false});}
   function updateDragonFear(dt){for(const e of S.effects)if(e.kind==='fearBolt'&&e.life>0){const before=e.x;e.x=Math.min(e.to,e.x+e.speed*dt);for(const foe of S.enemies){if(foe.h<=0||foe.x<e.from||foe.x<before-5||foe.x>e.x+5||foe.x>e.to)continue;foe.fearTargetId??=S.nextFearTargetId=(S.nextFearTargetId||0)+1;if(e.hitIds.includes(foe.fearTargetId))continue;e.hitIds.push(foe.fearTargetId);const damage=hitEnemy(foe,e.damage,e.owner);S.activity.boneDragon.damage+=damage;if(foe.h<=0)S.kills.boneDragon++;}if(!S.bossStage&&!e.castleHit&&e.from<=enemyBaseX()&&before<=enemyBaseX()&&e.x>=enemyBaseX()){e.castleHit=true;const damage=Math.min(S.eh,e.damage);S.eh-=damage;S.activity.boneDragon.castle+=damage;}if(e.x>=e.to)e.life=0;}}
   function unitStats(u){const st=stats(u.type);if(u.type==='shieldKnight'&&u.axeForm)return {...st,hp:200,d:60,v:35,a:1.75,r:55,def:5};if(u.type==='fallenPhil'&&u.phase===2)return {...st,hp:750,d:80,v:55,a:.3,r:70,def:0};return st;}
   function isUnique(type){return ['epic','legendary'].includes(RARE[type]?.tier);}
@@ -825,10 +883,10 @@ redeemRareTickets();unlockAdvanced();if(S){for(const key of Object.keys(NEW_UNIT
   function unlockAdvanced(){profile.advancedUnlocked??=[];if((profile.clearedStages||[]).some(n=>n>=51)&&!profile.advancedUnlocked.includes('observer')){profile.advancedUnlocked.push('observer');profile.level.observer??=1;profile.xp.observer??=0;}for(const [from,level,to] of [['warrior',15,'greatWarrior'],['pirate',7,'captain'],['heavyShield',20,'shieldKnight']])if((profile.level[from]||1)>=level&&!profile.advancedUnlocked.includes(to)){profile.advancedUnlocked.push(to);profile.level[to]??=1;profile.xp[to]??=0;}if(S&&profile.advancedUnlocked.includes('greatWarrior'))evolveField('warrior','greatWarrior');}
   function recruitUnit(key){const list=RARE[key]?(profile.rareUnlocked??=[]):(profile.advancedUnlocked??=[]);if(list.includes(key))return false;list.push(key);profile.level[key]??=1;profile.xp[key]??=0;normalizeLoadout();if((isEx(key)||loadoutCount()<4)&&!profile.loadout.includes(key))profile.loadout.push(key);S.unlockQueue=[...new Set([...(S.unlockQueue||[]),key])];msg(UNIT_NAMES[key]+' 합류!');showUnlock();save();return true;}
   function tryRecruit(enemy){if(enemy.recruitRolled)return;enemy.recruitRolled=true;const boss=enemy.type==='sphinx'?'fallenSphinx':enemy.type==='anubis'?'fallenAnubis':enemy.type==='pharaoh'?'fallenPharaoh':stageNo===50&&enemy.type==='robin'?'fallenRobin':stageNo===40&&MERCENARIES[enemy.type]?'fallen_'+enemy.type:enemy.type==='knight'&&stageNo===10?'fallenFraham':enemy.type==='isaac'&&stageNo===8?'fallenIsaac':enemy.type==='seline'&&stageNo===20?'fallenSeline':enemy.type==='phil'&&stageNo===30&&enemy.phase===2?'fallenPhil':null;const key=boss||('fallen_'+enemy.type);if(!RARE[key]&&!NEW_UNITS[key])return;if((profile.rareUnlocked||[]).includes(key)||(profile.advancedUnlocked||[]).includes(key))return;if(Math.random()<(['fallenRobin','fallenPharaoh'].includes(boss)?.005:boss?.01:.0003))recruitUnit(key);}
-  function transformUnit(u){if(u.h>0)return false;if(u.type==='fallenPharaoh'&&Math.random()<.6){u.h=1;u.coffinUntil=S.time+2;u.invincibleUntil=u.coffinUntil;u.attack=0;return true;}if(u.type==='shieldKnight'&&!u.axeForm){u.axeForm=true;Object.assign(u,{h:200,m:200,d:60*(u.potion==='red'?1.5:1),v:35*(u.potion==='blue'?1.3:1),a:1.75,r:55,def:5,cd:.2,attack:0});return true;}if((u.type==='phil'||u.type==='fallenPhil')&&u.phase!==2){const ally=u.type==='fallenPhil';u.phase=2;Object.assign(u,{h:ally?750:1500,m:ally?750:1500,v:55*(u.potion==='blue'?1.3:1),d:80*(u.potion==='red'?1.5:1),a:.3,r:70,def:0,cd:.3,attack:0,attackCount:0});if(!ally){S.eh=S.em=1500;beginBossIntro('phil','필','아직 끝이 아니야..!');}return true;}return false;}
-  function spawnPhil(){S.philSpawned=true;S.bossStage=true;S.spawn=Infinity;const u={type:'phil',phase:1,x:690,h:1500,m:1500,v:35,d:50,a:.5,r:50,def:0,cd:.5,anim:0,attack:0};S.enemies.push(u);S.eh=S.em=1500;beginBossIntro('phil','테넨제국의 천재소년 필','따분한 참이었는데 잘됐군..');for(const v of S.units)if(v.h>0&&Math.abs(v.x-u.x)<=200)hurtSkeleton(v,300);}
+  function transformUnit(u){if(u.h>0)return false;if(u.type==='fallenPharaoh'&&Math.random()<.6){u.h=1;u.coffinUntil=S.time+2;battleSound('coffin',u.x);u.invincibleUntil=u.coffinUntil;u.attack=0;return true;}if(u.type==='shieldKnight'&&!u.axeForm){u.axeForm=true;Object.assign(u,{h:200,m:200,d:60*(u.potion==='red'?1.5:1),v:35*(u.potion==='blue'?1.3:1),a:1.75,r:55,def:5,cd:.2,attack:0});return true;}if((u.type==='phil'||u.type==='fallenPhil')&&u.phase!==2){const ally=u.type==='fallenPhil';u.phase=2;Object.assign(u,{h:ally?750:900,m:ally?750:900,v:55*(u.potion==='blue'?1.3:1),d:(ally?80:50)*(u.potion==='red'?1.5:1),a:ally?.3:0.45,r:70,def:0,cd:.3,attack:0,attackCount:0});if(!ally){S.eh=S.em=900;beginBossIntro('phil','필','아직 끝이 아니야..!');}return true;}return false;}
+  function spawnPhil(){S.philSpawned=true;S.bossStage=true;S.spawn=Infinity;const u={type:'phil',phase:1,x:690,h:1000,m:1000,v:35,d:50,a:.5,r:50,def:0,cd:.5,anim:0,attack:0};S.enemies.push(u);S.eh=S.em=1000;beginBossIntro('phil','테넨제국의 천재소년 필','따분한 참이었는데 잘됐군..');for(const v of S.units)if(v.h>0&&Math.abs(v.x-u.x)<=200)hurtSkeleton(v,300);}
   function alliedBurst(u,radius,raw){for(const target of S.enemies)if(target.h>0&&Math.abs(target.x-u.x)<=radius){const d=hitEnemy(target,raw*(u.buff?1.2:1),u);S.activity[u.type].damage+=d;if(target.h<=0)S.kills[u.type]++;}if(!S.bossStage&&Math.abs(enemyBaseX()-u.x)<=radius){const d=Math.min(S.eh,raw);S.eh-=d;S.activity[u.type].castle+=d;}S.effects.push({kind:'cannonBlast',x:u.x,radius,life:.45});}
-  function alliedStrike(u,range,raw,aoe=false,limit=Infinity){const candidates=S.enemies.filter(e=>e.h>0&&(aoe||canTarget(u,e))&&e.x>=u.x-10&&e.x-u.x<=range).sort((a,b)=>a.x-b.x),targets=candidates.slice(0,aoe?limit:1);for(const target of targets){const before=target.h,damage=hitEnemy(target,raw*(u.buff?1.2:1),u);S.activity[u.type].damage+=damage;if(before>0&&target.h<=0)S.kills[u.type]++;if(u.type==='toyHammer'&&damage>0)target.stunUntil=S.time+1;}if(!S.bossStage&&enemyBaseX()>=u.x&&enemyBaseX()-u.x<=range+8){const damage=Math.min(S.eh,raw*(u.buff?1.2:1));S.eh-=damage;S.activity[u.type].castle+=damage;}sfx('sword');}
+  function alliedStrike(u,range,raw,aoe=false,limit=Infinity){const candidates=S.enemies.filter(e=>e.h>0&&(aoe||canTarget(u,e))&&e.x>=u.x-10&&e.x-u.x<=range).sort((a,b)=>a.x-b.x),targets=candidates.slice(0,aoe?limit:1);for(const target of targets){const before=target.h,damage=hitEnemy(target,raw*(u.buff?1.2:1),u);S.activity[u.type].damage+=damage;if(before>0&&target.h<=0)S.kills[u.type]++;if(u.type==='toyHammer'&&damage>0)target.stunUntil=S.time+1;}if(!S.bossStage&&enemyBaseX()>=u.x&&enemyBaseX()-u.x<=range+8){const damage=Math.min(S.eh,raw*(u.buff?1.2:1));S.eh-=damage;S.activity[u.type].castle+=damage;}}
   function fireAdvanced(u,kind,to,damage,range,radius=0,side='player'){S.effects.push({kind:'advancedProjectile',mode:kind,owner:u,side,from:u.x,x:u.x,to,damage:damage*(u.buff?1.2:1),speed:kind==='orb'?260:340,radius,range,life:2,hitIds:[]});}
   function advancedTick(u,side,dt){const ally=side==='player',source=RARE[u.type]?.source||NEW_UNITS[u.type]?.source;
     if(!(u.type==='phil'||ally&&(source||['greatWarrior','captain','shieldKnight','toyHammer'].includes(u.type))))return false;
@@ -842,22 +900,21 @@ redeemRareTickets();unlockAdvanced();if(S){for(const key of Object.keys(NEW_UNIT
       if(source==='grunt'&&stageNo>=17&&Math.random()<.2){u.guardUntil=S.time+1.5;u.attack=0;return true;}
       u.attack=u.a;u.cd=u.a;u.attackCount=(u.attackCount||0)+1;if(u.type==='toyHammer'){u.hammerPending=true;return true;}
       if(u.type==='phil'||source==='phil'){if(ally)alliedStrike(u,u.r,u.d,true);else{for(const v of opponents)if(v.h>0&&v.x<=u.x+10&&u.x-v.x<=u.r)hurtSkeleton(v,u.d);if(castle)S.ph-=u.d;}if(u.phase===2&&u.attackCount%5===0)fireAdvanced(u,'philWave',u.x+dir*200,100*(u.potion==='red'?1.5:1),200,0,side);return true;}
-      if(source==='seline'){u.castKind=earth?'earth':'orb';if(earth){alliedStrike(u,120,200*(u.potion==='red'?1.5:1),true);S.effects.push({kind:'earth',x:u.x+60,life:1.2});u.shots=0;}else{u.shots=(u.shots||0)+1;fireAdvanced(u,'orb',target&&dist<=180?target.x:enemyBaseX(),55*(u.potion==='red'?1.5:1),180);}return true;}
+      if(source==='seline'){u.castKind=earth?'earth':'orb';if(earth){alliedStrike(u,120,200*(u.potion==='red'?1.5:1),true);S.effects.push({kind:'earth',x:u.x+60,life:1.2});u.shots=0;}else{u.shots=(u.shots||0)+1;fireAdvanced(u,'orb',target&&dist<=180?target.x:enemyBaseX(),u.d,180);}return true;}
       if(u.type==='captain'||source==='cannon'){fireAdvanced(u,'cannon',target&&dist<=reach?target.x:enemyBaseX(),u.d,reach,u.type==='captain'?110:65);return true;}
       if(source==='knight'){const center=target&&dist<=reach?target.x:enemyBaseX();for(const e of opponents)if(e.h>0&&Math.abs(e.x-center)<=(wave?65:38)&&Math.abs(e.x-u.x)<=reach+38){const d=hitEnemy(e,u.d*(wave?2:1)*(u.buff?1.2:1),u);S.activity[u.type].damage+=d;if(e.h<=0)S.kills[u.type]++;}if(castle){const d=Math.min(S.eh,u.d*(wave?2:1));S.eh-=d;S.activity[u.type].castle+=d;}if(wave)S.effects.push({kind:'friendlySword',x:u.x,life:.5});return true;}
-      if(source==='archer'){shootArrow(u,'player',target&&dist<=reach?target:null,base,u.d*(u.buff?1.2:1));return true;}if(source==='rifle'){S.effects.push({kind:'rifleShot',from:u.x,to:target&&dist<=reach?target.x:base,y:GROUND+laneOf(u)-36,life:.15});sfx('gun');}
+      if(source==='archer'){shootArrow(u,'player',target&&dist<=reach?target:null,base,u.d*(u.buff?1.2:1));return true;}if(source==='rifle'){S.effects.push({kind:'rifleShot',from:u.x,to:target&&dist<=reach?target.x:base,y:GROUND+laneOf(u)-36,life:.15});}
       alliedStrike(u,reach,u.d,u.type==='greatWarrior',u.type==='greatWarrior'?2:Infinity);return true;
     }
     if(u.attack<=0){u.stationary=false;u.x+=dir*u.v*(u.buff?1.2:1)*dt;}return true;
   }
   function updateAdvancedEffects(dt){for(const e of [...S.effects])if(e.kind==='advancedProjectile'&&e.life>0){const direction=e.to>=e.from?1:-1,before=e.x;e.x+=direction*Math.min(Math.abs(e.to-e.x),e.speed*dt);const targets=e.side==='player'?S.enemies:S.units;
     if(e.mode==='philWave'){for(const target of targets){if(target.h<=0||target.x<Math.min(before,e.x)-4||target.x>Math.max(before,e.x)+4||Math.abs(target.x-e.from)>e.range)continue;target.waveId??=S.waveSerial=(S.waveSerial||0)+1;if(e.hitIds.includes(target.waveId))continue;e.hitIds.push(target.waveId);if(e.side==='player'){const d=hitEnemy(target,e.damage,e.owner);S.activity[e.owner.type].damage+=d;if(target.h<=0)S.kills[e.owner.type]++;}else hurtSkeleton(target,e.damage);}const castle=e.side==='player'?enemyBaseX():232;if(!e.castleHit&&castle>=Math.min(before,e.x)&&castle<=Math.max(before,e.x)&&(e.side==='enemy'||!S.bossStage)){e.castleHit=true;if(e.side==='enemy')S.ph-=e.damage;else{const d=Math.min(S.eh,e.damage);S.eh-=d;S.activity[e.owner.type].castle+=d;}}}
-    if(Math.abs(e.x-e.to)<.01){e.life=0;if(e.mode==='philWave')continue;const victims=targets.filter(v=>v.h>0&&(e.mode!=='orb'||enemyVisible(v))&&Math.abs(v.x-e.to)<=(e.mode==='orb'?24:e.radius)).sort((a,b)=>Math.abs(a.x-e.to)-Math.abs(b.x-e.to)).slice(0,e.mode==='orb'?1:Infinity);for(const v of victims){const d=hitEnemy(v,e.damage,e.owner);S.activity[e.owner.type].damage+=d;if(v.h<=0)S.kills[e.owner.type]++;}if(!S.bossStage&&Math.abs(enemyBaseX()-e.to)<=(e.mode==='orb'?8:e.radius)){const d=Math.min(S.eh,e.damage);S.eh-=d;S.activity[e.owner.type].castle+=d;}if(e.mode==='cannon'){S.effects.push({kind:'cannonBlast',x:e.to,radius:e.radius,life:.45});sfx('boom');shake(.14);}}}
+    if(Math.abs(e.x-e.to)<.01){e.life=0;if(e.mode==='philWave')continue;const victims=targets.filter(v=>v.h>0&&(e.mode!=='orb'||enemyVisible(v))&&Math.abs(v.x-e.to)<=(e.mode==='orb'?24:e.radius)).sort((a,b)=>Math.abs(a.x-e.to)-Math.abs(b.x-e.to)).slice(0,e.mode==='orb'?1:Infinity);for(const v of victims){const d=hitEnemy(v,e.damage,e.owner);S.activity[e.owner.type].damage+=d;if(v.h<=0)S.kills[e.owner.type]++;}if(!S.bossStage&&Math.abs(enemyBaseX()-e.to)<=(e.mode==='orb'?8:e.radius)){const d=Math.min(S.eh,e.damage);S.eh-=d;S.activity[e.owner.type].castle+=d;}if(e.mode==='cannon'){S.effects.push({kind:'cannonBlast',x:e.to,radius:e.radius,life:.45});shake(.14);}}}
   }
   function bossIntroActive(){return !!S&&((stageNo===40&&S.mercenaryBattle&&S.time<15)||(S.bossIntro&&S.time<S.bossIntro.until));}
   function beginBossIntro(type,name,text){if(type==='isaac'){const u=S.enemies.find(e=>e.type==='isaac'&&e.h>0);if(u)u.wakeAt=S.time+3;S.isaacSpeech={type,name,text,until:S.time+3,speechUntil:S.time+3};return;}S.bossIntroVersion=48;S.bossIntro={type,name,text,start:S.time,speechUntil:S.time+3,until:S.time+(type==='isaac'?3:6)};for(const u of [...S.units,...S.enemies]){u.stationary=true;u.attack=0;delete u._motion;}}
   function cameraReady(){return S?.desert?S.desert.phase==='fight':S.time>=(stageNo===50?4.2:16.2);}
-  const DESERT_STATS={sphinx:{hp:9450,d:200,a:1.2,r:50,v:20,def:30},anubis:{hp:11500,d:560,a:2,r:200,v:30,def:10},pharaoh:{hp:20000,d:20,a:1.5,r:200,v:15,def:0},pyramid:{hp:20000,d:0,a:999,r:0,v:0,def:0}};
   const SPHINX_QUIZZES=[
     {question:'나의 머릿속에 지금 떠오른 숫자는 무엇이냐?',answers:['1','2','3','4'],reply:'틀렸다. 내 생각을 읽을 수는 없겠지.'},
     {question:'이 네 개의 문 중 살아서 나갈 수 있는 문은 어느 것이냐?',answers:['첫 번째 문','두 번째 문','세 번째 문','네 번째 문'],reply:'어리석군. 네가 고른 문은 방금 함정으로 바뀌었다.'},
@@ -891,7 +948,7 @@ redeemRareTickets();unlockAdvanced();if(S){for(const key of Object.keys(NEW_UNIT
     u.attack=Math.max(0,(u.attack||0)-dt);u.cd=Math.max(0,u.cd-dt*(u.buff?1.2:1));u.anim=(u.anim||0)+dt;
     const foes=ally?S.enemies:S.units,[target,dist]=nearest(u,foes),base=ally?enemyBaseX():232,dir=ally?1:-1,castle=(!ally||!S.bossStage)&&Math.abs(u.x-base)<=u.r,reach=key==='pharaoh'?200:u.r,damage=u.d*(u.buff?1.2:1);
     if((target&&dist<=reach)||castle){if(u.cd>0)return true;u.cd=u.a;u.attack=u.a;
-      if(key==='sphinx'){S.effects.push({kind:'shock',x:target?target.x:base,life:.35});shake(.2);sfx('boom');}if(key==='sphinx')desertDamage(target?target.x:base,100,damage,side,u.type);
+      if(key==='sphinx'){S.effects.push({kind:'shock',x:target?target.x:base,life:.35});shake(.2);}if(key==='sphinx')desertDamage(target?target.x:base,100,damage,side,u.type);
       if(key==='anubis'){const to=target?target.x:base;S.effects.push({kind:'desertSoul',side,ownerType:u.type,x:u.x+dir*20,from:u.x+dir*20,to,life:8,damage});}
       if(key==='pharaoh'){const roll=Math.random();u.attack2=false;if(roll<.2){S.effects.push({kind:'raSun',side,ownerType:u.type,damage,x:target?target.x:base,life:3.05,age:0,ticks:0});}else if(roll<.5){u.attack2=true;for(const v of foes)if(v.h>0&&Math.abs(v.x-u.x)<=80){v.curseBase??={d:v.d,v:v.v};v.curseUntil=S.time+3;v.curseNext=S.time+1;v.curseTicks=0;}S.effects.push({kind:'pharaohCurse',x:u.x+dir*40,life:.65});}else u.attack=0;}
     }else if(u.attack<=0){u.stationary=false;u.x+=dir*u.v*(u.buff?1.2:1)*dt;clampUnit(u);}return true;
@@ -905,7 +962,7 @@ redeemRareTickets();unlockAdvanced();if(S){for(const key of Object.keys(NEW_UNIT
   function desertDeaths(){const d=S.desert;if(!d)return;
     for(const u of [...S.enemies]){if(u.h>0||u.desertDeathHandled)continue;u.desertDeathHandled=true;
       if(u.type==='pyramid'){desertSplash(u.x,1000,888);const p=makeDesert('pharaoh',u.x);p.invincibleUntil=S.time+1;p.desertWake=S.time+1;S.enemies.push(p);S.em+=p.m;}
-      if(u.type==='pharaoh'&&Math.random()<.7){u.h=1;u.coffinUntil=S.time+2;d.coffinAt=u.coffinUntil;u.invincibleUntil=u.coffinUntil;u.desertDeathHandled=false;}
+      if(u.type==='pharaoh'&&Math.random()<.7){u.h=1;u.coffinUntil=S.time+2;battleSound('coffin',u.x);d.coffinAt=u.coffinUntil;u.invincibleUntil=u.coffinUntil;u.desertDeathHandled=false;}
       if((stageNo===60&&u.type==='sphinx')||(stageNo===70&&u.type==='anubis')){d.phase='death';d.deathAt=S.time;d.text=u.type==='sphinx'?'파라오님..':'내가 경고했거늘..';d.speakerX=u.x;setCamera(u.x-400);}
     }
   }
@@ -948,6 +1005,17 @@ redeemRareTickets();unlockAdvanced();if(S){for(const key of Object.keys(NEW_UNIT
   }
   for(const [t,e] of [[window,'resize'],[window,'orientationchange'],[document,'fullscreenchange'],[document,'webkitfullscreenchange']])t.addEventListener(e,()=>{fitStage();setTimeout(fitStage,250);});
   window.visualViewport?.addEventListener('resize',fitStage);fitStage();
+  // 두 번 누르기·두 손가락 확대 막기. 빠른 연속 터치는 그대로 두 번 눌린 것으로 처리합니다.
+  let lastTap=0;
+  document.addEventListener('touchend',e=>{
+    const now=e.timeStamp,quick=now-lastTap<400;lastTap=now;if(!quick||e.touches.length||!e.cancelable||tapMoved)return;
+    if(e.target.closest?.('input,label,select,a'))return;e.preventDefault();const b=e.target.closest?.('button,[data-tap],#chapterStory');if(b&&!b.disabled)b.click();
+  },{passive:false});
+  let tapMoved=false,tapX=0,tapY=0;
+  document.addEventListener('touchstart',e=>{tapMoved=e.touches.length>1;tapX=e.touches[0].clientX;tapY=e.touches[0].clientY;},{passive:true});
+  document.addEventListener('touchmove',e=>{const t=e.touches[0];if(e.touches.length>1){tapMoved=true;if(e.cancelable)e.preventDefault();}else if(Math.hypot(t.clientX-tapX,t.clientY-tapY)>8)tapMoved=true;},{passive:false});
+  document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+  for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,e=>e.preventDefault(),{passive:false});
   installBattleViewport();
   ready.then(()=>{last=performance.now();requestAnimationFrame(loop);});
 })();
